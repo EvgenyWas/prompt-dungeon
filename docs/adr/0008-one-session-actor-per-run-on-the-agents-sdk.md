@@ -1,0 +1,47 @@
+---
+status: accepted
+date: 2026-12-10
+---
+
+# One session actor per run, on the Agents SDK with its built-in state sync
+
+Each run is one Durable Object built with the Agents SDK. It owns the run's state, runs the turns, validates, rolls and logs. State reaches browsers through the SDK's built-in state sync. One Worker with static assets serves the single-page app, handles sign-in, routes each run to its actor, and serves replays.
+
+The SDK was chosen because it already ships state sync, voice transport, read-only connections and React clients, and learning it is part of the project's purpose.
+
+## Considered options
+
+- **Custom patch messages.** Sending only what changed would be smaller on the wire. Turned down: the state is small, and it is code the SDK already makes unnecessary.
+- **A bare Durable Object.** Turned down: sync, voice and connection handling would all be written by hand.
+
+## Consequences
+
+**State sync**
+
+- The SDK sends the whole state on every change. The browser works out what changed for the inspector's "fields changed" count.
+- **Synced state holds only validated data:** tiles, visible entities with their names, tags, disposition and health, player status, inventory, turn number, run status, and the last turn's applied actions, roll and timings. Anything synced is readable by spectators at once.
+- **Server-only data** stays in the actor's SQL storage: the seed, dice state, the full event log, counters.
+- **The browser animates from actions.** It plays the last turn's applied actions one by one, including each path, and then settles on the synced state.
+- **Turn text travels separately.** The live transcript, the narration stream and the turn record (the sentence, the raw proposal, each verdict with its reason) go to the player's connection as they are produced, outside state sync.
+- **Browsers cannot write state.** `validateStateChange` rejects every state change that originates from a browser.
+
+**Run lifecycle**
+
+| Status | Entered when | Left when |
+|---|---|---|
+| Created | The budget reservation succeeds and the first room is ready | The player connects |
+| Active | The player connects | A win, a loss or a timeout |
+| Ended | The server records the outcome | The archive is written |
+| Archived | The replay file and its index row exist | The replay expires or is deleted |
+
+- The 20-minute clock is an alarm on the actor, set when the run is created. The microphone clock is enforced as audio arrives. The turn and model-call counters are checked before each model call.
+- A run nobody connects to within 2 minutes of creation ends as a timeout and releases its whole reservation.
+- A run whose player is revoked, or who ends it themselves, ends at once as a timeout.
+- A run deleted while it is live ends at once and is not archived ([0011](0011-event-log-in-the-actor-replays-in-r2.md)).
+- Ending a run settles its cost with the budget object ([0012](0012-budget-reserve-and-settle.md)).
+- A run has one player connection. A newer one replaces the older.
+
+**Other**
+
+- The actor stays awake during play, so a run is billed for its duration. The amount is small.
+- The browser is a single-page React app, because the SDK ships React clients for state sync and voice. The board is drawn on a canvas.
