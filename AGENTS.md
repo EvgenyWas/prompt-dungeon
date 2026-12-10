@@ -52,11 +52,46 @@ Default to no comments. A comment earns its place by explaining what the code ca
 - A test that needs a deployed Worker, a real model or a microphone lives outside the unit suite and is run by a human.
 - Placeholder tests, skip markers and TODO stubs are not evidence of completion. Done means the checks were run and passed.
 
-## Commits
+## Commits and pull requests
 
-- One logical change per commit, with its tests.
-- Message: `type(scope): imperative summary`, a blank line, then a body that says why. Types: `feat`, `fix`, `test`, `docs`, `chore`, `refactor`.
-- Work on a short-lived branch per task. Run the project's lint, typecheck and tests before every commit.
+Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), with the type list of commitlint's `config-conventional`.
+
+```
+type(scope): summary
+
+Body: why the change was made, wrapped at 100 characters.
+
+Refs: #12
+```
+
+- **Type**, lowercase, one of:
+
+  | Type | Use for |
+  |---|---|
+  | `feat` | a new capability of the game or the site |
+  | `fix` | a bug fix |
+  | `docs` | documentation only: PRD, ADRs, `CONTEXT.md`, `AGENTS.md`, README |
+  | `test` | adding or correcting tests only |
+  | `refactor` | a code change that neither fixes a bug nor adds a feature |
+  | `perf` | a code change that makes something faster or cheaper |
+  | `style` | formatting with no change in meaning |
+  | `build` | the build system, dependencies, `wrangler` config |
+  | `ci` | CI workflows and scripts |
+  | `chore` | anything else that touches no source or test file: tooling, ignores, agent config |
+  | `revert` | reverting an earlier commit; the body names it with `Refs: <sha>` |
+
+- **Scope** is one lowercase noun naming the area touched, taken from the code layout or `CONTEXT.md`: `turn`, `budget`, `rooms`, `voice`, `replay`, `admin`, `agents`, `repo`. Omit it when the change spans the whole repo.
+- **Summary** is imperative and starts lowercase, with no full stop. Keep the whole header within 72 characters.
+- **Body** comes after one blank line and says why, not what: the diff already shows what.
+- **Breaking change**: add `!` before the colon (`feat(turn)!: ...`) and a `BREAKING CHANGE: <what breaks>` footer.
+- **Footers** go after one blank line, in git trailer form: `Refs: #12`, `Closes: #12`.
+- A change that fits two types is two commits. One logical change per commit, with its tests.
+
+Branches and pull requests:
+
+- Work on a short-lived branch per task named `type/short-description`, for example `feat/budget-reservation`. Run the project's lint, typecheck and tests before every commit.
+- A pull request title uses the same `type(scope): summary` form, since it becomes the subject of a squash merge. A breaking change in a title takes `!`; a title has no footer.
+- A pull request body has three sections: **What** (the changes, by area), **Checked** (each check run and its result) and **Known limits** (what is unverified or left out). Link the ADRs or PRD sections it implements.
 - Commit and push only when the owner asks.
 
 ## Human-only actions
