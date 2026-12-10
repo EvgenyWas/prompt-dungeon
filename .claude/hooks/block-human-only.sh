@@ -17,7 +17,8 @@ WRANGLER="([^[:space:]]*/)?wrangler(${S}.*)?${S}"
 END='([^A-Za-z0-9_./-]|$)'
 
 NAMES=(
-  "git push"
+  "git force push"
+  "git push that deletes a remote branch"
   "git reset --hard"
   "git clean --force"
   "git branch -D"
@@ -28,7 +29,8 @@ NAMES=(
   "wrangler --remote"
 )
 RULES=(
-  "${GIT}push${END}"
+  "${GIT}push(${S}.*)?${S}(-[A-Za-z]*f[A-Za-z]*|--force(-with-lease|-if-includes)?(=[^[:space:]]*)?|\+[^[:space:]]+)${END}"
+  "${GIT}push(${S}.*)?${S}(-[A-Za-z]*d[A-Za-z]*|--delete|:[^[:space:]]+|--mirror|--prune)${END}"
   "${GIT}reset(${S}.*)?${S}--hard${END}"
   "${GIT}clean(${S}.*)?${S}(-[A-Za-z]*f|--force)"
   "${GIT}branch(${S}.*)?${S}(-[A-Za-z]*D|--delete${S}+--force)"

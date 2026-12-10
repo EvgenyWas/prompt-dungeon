@@ -92,7 +92,7 @@ Branches and pull requests:
 - Work on a short-lived branch per task named `type/short-description`, for example `feat/budget-reservation`. Run the project's lint, typecheck and tests before every commit.
 - A pull request title uses the same `type(scope): summary` form, since it becomes the subject of a squash merge. A breaking change in a title takes `!`; a title has no footer.
 - A pull request body has three sections: **What** (the changes, by area), **Checked** (each check run and its result) and **Known limits** (what is unverified or left out). Link the ADRs or PRD sections it implements.
-- Commit and push only when the owner asks.
+- Commit each logical change as it lands, push the branch, and open its pull request without waiting to be asked.
 
 ## Human-only actions
 
@@ -100,7 +100,7 @@ These cost money, touch shared state or are irreversible. Draft the command and 
 
 - `wrangler deploy`, `wrangler secret ...`, and any `wrangler` command with `--remote`.
 - Anything that calls a real model or transcription endpoint outside the unit suite.
-- `git push`, force pushes, history rewrites, and deleting branches or uncommitted work.
+- Force pushes, pushes that delete a remote branch, history rewrites, merging a pull request, and deleting branches or uncommitted work.
 
 ## Where things go
 
