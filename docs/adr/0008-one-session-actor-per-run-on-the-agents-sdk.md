@@ -1,6 +1,6 @@
 ---
 status: accepted
-date: 2026-12-10
+date: 2026-12-21
 ---
 
 # One session actor per run, on the Agents SDK with its built-in state sync
@@ -19,7 +19,7 @@ The SDK was chosen because it already ships state sync, voice transport, read-on
 **State sync**
 
 - The SDK sends the whole state on every change. The browser works out what changed for the inspector's "fields changed" count.
-- **Synced state holds only validated data:** tiles, visible entities with their names, tags, disposition and health, player status, inventory, turn number, run status, and the last turn's applied actions, roll and timings. Anything synced is readable by spectators at once.
+- **Synced state holds only validated data:** the room index; the layout tiles; the hazard tiles; the exit and its obstacle state; the entities by identifier, each with its sprite identifier, position, display name, tag, disposition, health and defeated flag, and for a creature its gold and the identifiers of the items it holds; the player's status; the inventory and the key; the turn number; the run status; the last turn's applied actions, server effects, roll and timings; and the schema version. Anything synced is readable by spectators at once.
 - **Server-only data** stays in the actor's SQL storage: the seed, dice state, the full event log, counters.
 - **The browser animates from actions.** It plays the last turn's applied actions one by one, including each path, and then settles on the synced state.
 - **Turn text travels separately.** The live transcript, the narration stream and the turn record (the sentence, the raw proposal, each verdict with its reason) go to the player's connection as they are produced, outside state sync.

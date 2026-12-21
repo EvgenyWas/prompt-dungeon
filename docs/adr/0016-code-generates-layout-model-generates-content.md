@@ -1,6 +1,6 @@
 ---
 status: accepted
-date: 2026-12-10
+date: 2026-12-21
 ---
 
 # Code generates a room's layout; the model generates its content
@@ -35,3 +35,4 @@ One model call returns:
 - Maps are always valid and a run is reproducible from its seeds, which keeps replays small ([0011](0011-event-log-in-the-actor-replays-in-r2.md)).
 - The intro line costs no extra model call.
 - A run never blocks on generation.
+- When the exit opens, the player is placed on the next room's entry tile in the same step. Placement is not entering a tile, and the entry tile never holds a hazard. Every later action of that turn is rejected, and no world rule runs in either room ([0017](0017-turn-resolution-order.md)).

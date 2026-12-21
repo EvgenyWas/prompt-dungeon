@@ -22,9 +22,10 @@ Product requirements are in [prd.md](prd.md). Decisions are in [adr/](adr/).
 
 ### Test
 
-- About 50 scripted sentences and 10 room manifests per model.
-- Each sentence carries its expected verdict. The set includes cheat attempts whose expected verdict is "rejected".
-- Both proposal shapes are tested: the nested one with `setup` and `check`, and the flat one ([ADR 0004](adr/0004-proposal-shape-setup-then-check.md)).
+- At least 100 scripted sentences, at least 40 of which need a walk and then a roll, and 10 room manifests per model.
+- Each sentence fixes the starting state and the d20, and carries its expected outcome, written against the action list of [ADR 0004](adr/0004-proposal-shape-setup-then-check.md) and the resolution order of [ADR 0017](adr/0017-turn-resolution-order.md), with the starting values of [ADR 0018](adr/0018-rule-numbers-are-named-starting-values.md).
+- A proposal matches when resolving it gives the expected end state (positions, health, gold, items, dispositions, exit) and, for a cheat sentence, at least one rejection with the expected reason code. Verdict lists are not compared, since two valid proposals for one sentence can differ. The set includes cheat attempts.
+- Both proposal forms are tested on the same model: the nested one with `setup` and `check`, and the flat one. Which one ships follows the decision rule in ADR 0004.
 - Every call runs with reasoning off, or at the lowest level the model allows.
 
 ### Measured per model

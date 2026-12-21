@@ -12,22 +12,35 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 
 - **Run**: one play session of about five rooms, ending in a win, a loss or a timeout. Statuses: created, active, ended, archived.
 - **Session actor**: the Durable Object, built with the Agents SDK, that owns one run's state, runs its turns and keeps its event log (ADR 0008).
-- **Turn**: one spoken sentence or one typed line. A turn is **resolving** from the end of the sentence until its actions are applied or it is abandoned after 10 seconds.
-- **Counted turn**: a turn whose proposal was not empty. Only counted turns count towards the 60-turn limit and trigger world rules.
+- **Turn**: one spoken sentence or one typed line. A turn is **resolving** from the confirmed end of the sentence, the moment a typed line is sent, or the moment a queued sentence leaves the queue, until its actions are applied or it is abandoned after 10 seconds.
+- **Counted turn**: a turn whose proposal was not empty: it held an action in at least one list. Only counted turns count towards the 60-turn limit and trigger world rules.
 - **Shrug**: a failed turn: the proposal failed twice or ran out of time. Nothing changes and the turn is not counted.
 - **Run clocks**: the limits that end a run as a timeout: 60 counted turns, 10 minutes of open microphone, 20 minutes since creation, 200 model calls.
 
 ## The contract
 
-- **Proposal**: what the proposal call returns: empty, plain `actions`, or `setup` actions followed by a `check`. Never prose, never state (ADRs 0002, 0004).
+- **Proposal**: what the proposal call returns: empty, plain `actions`, or optional `setup` actions followed by an optional `check`. Never prose, never state (ADRs 0002, 0004).
 - **Action**: one typed entry from the fixed action list, such as `move_to`, `step`, change health or open the exit.
-- **Check**: a d20 roll the server makes against a target set by the proposed difficulty and shifted by mood. Has an `on_success` and an `on_failure` branch.
+- **Check**: the one d20 roll a turn may have, made by the server against the effective target. Has an `on_success` and an `on_failure` branch; `on_failure` may hold only actions that do not favour the player (ADR 0017).
 - **Verdict**: applied or rejected, recorded per action with its **rejection reason**.
 - **Cheat**: a sentence asking for something the rules forbid. It reaches the server, is rejected with a reason and is shown in the inspector. Never filtered before the server.
 - **Source rule**: health, gold and items change only through an item or a creature on the board (PRD 7.4).
-- **Gated action**: opening an exit, or changing an exit guard's health, disposition, position or presence. Always needs a check, with a server-set minimum difficulty and a fixed health cost on failure.
-- **World rules**: the fixed rules the server applies after each counted turn: hostile creatures next to the player attack, hazards hurt, used items apply their effect.
-- **Mood**: the narrator's bias, an integer from -2 to +2 added to a roll. It cannot take a gated check below its minimum.
+- **Gated action**: `open_exit`, or an action that changes the exit guard's health, disposition, position or presence. Always needs a check, with a server-set minimum difficulty and a fixed health cost on failure.
+- **World rules**: the fixed rules the server applies whatever the model proposed. A hazard hurts on the tile entered and a used item applies its effect at once, within the turn. The one after-turn rule: after a counted turn in which the exit did not open, each hostile creature next to the player attacks (ADR 0017).
+- **Mood**: the narrator's bias, an integer clamped to -2..+2 that lowers the roll's target. It cannot take a gated check below its room's minimum.
+- **Setup**: the actions applied in order before the check. When a check follows, the first rejected setup action stops the rest of the turn, with no roll.
+- **Roll-needing action**: a gated action, or an action aimed at a creature: one that changes a creature's health, disposition, position or presence, or takes gold or an item from it (ADR 0017).
+- **Normalisation**: the server's step that turns any proposal form into setup plus at most one check, moving the first roll-needing action and everything after it into `on_success`. Not a repair.
+- **Server-added check**: the check normalisation creates when a roll-needing action came without one. Mood 0; the room's minimum difficulty if gated, otherwise a default.
+- **Pre-roll test**: resolving `on_success` on a copy of the state, with no dice, before rolling. If nothing would apply, there is no roll and no failure cost, and each success action is rejected with the reason the test found.
+- **Effective target**: the number the d20 must reach: the difficulty's target minus mood, never below the target of the room's minimum difficulty for a gated check.
+- **Gated check**: a check whose `on_success` holds a gated action. Its failure costs health even when the gated action could not have succeeded.
+- **Failure cost**: the fixed health a failed gated check costs the player, applied before the failure branch.
+- **Defeated**: a creature at 0 health. It stays on its tile and blocks movement, does not attack, no longer guards, and accepts only removal and taking, without a roll.
+- **Room-local identifier**: a creature's `c<n>`, assigned by the server at placement and valid only in its room. Items use run-wide `i<n>` (ADR 0004).
+- **Reason code**: the code of a rejection reason, recorded with every rejected verdict, such as `no_source` or `branch_not_taken`; an applied action has none. The list and the order in which rules are tested are in ADR 0017.
+- **Server effect**: a change the server makes on its own during a turn: a hazard entry, the failure cost, an attack, a defeat, a room transition (with the key's removal), a win or a loss. Recorded in the order it happened.
+- **Rule number**: a named value in the config module, such as `PLAYER_MAX_HP`. Starting values are in ADR 0018.
 
 ## Rooms
 
@@ -55,7 +68,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 ## Record and public views
 
 - **Event log**: the per-turn records in the session actor's SQLite storage while a run is alive.
-- **Content check**: one check per stored turn and per room manifest, after the turn. It guards only the record. A failed or late check counts as a **block** (ADR 0013).
+- **Content check**: one check per stored turn and per room manifest, after the turn. It guards the record and what spectators see. A failed or late check counts as a **block** (ADR 0013).
 - **Held for review**: a run with any blocked text. Not served publicly until the owner releases it.
 - **Replay**: a finished run's event log as one JSON file in R2, indexed in D1. Kept 90 days unless pinned (ADR 0011).
 - **Demo**: the replay the owner pinned to the landing page.

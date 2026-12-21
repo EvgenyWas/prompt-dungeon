@@ -248,14 +248,14 @@ The rule behind every turn: the model proposes, the server decides.
 1. **Speech.** The player speaks. The words are transcribed as they are spoken and shown to the player only.
 2. **End of sentence.** When the end of the sentence is confirmed, the transcript locks, the character shows intent, and the turn starts resolving. Nothing is ever applied before that point.
 3. **Proposal.** The model receives a compact view of the current state, the last few turns, and the sentence. It returns a proposal: typed actions from the fixed list, with a dice check and its success and failure outcomes where one is needed. It returns no prose.
-4. **Decision.** The server takes the proposed actions one at a time. Each is checked against the rules and against the state the previous one left, then applied or rejected. The server rolls the dice itself. Then it applies the world rules (section 7.7).
+4. **Decision.** The server walks first and rolls at most once. It applies, one at a time, the actions that come before the first one needing a dice check, then, if any action needs one, rolls the one check itself and applies the outcome the roll chose. Each action is checked against the rules and against the state the previous one left, then applied or rejected. The turn ends when the exit opens; if it does not open, hostile creatures next to the player attack (section 7.7).
 5. **The board moves.** Every connected browser plays the applied actions in order.
 6. **Narration.** The model is told what the player said, what was applied, what was rejected and why, and the roll. It writes the narrator's reply, which appears as it is produced.
 7. **Content check.** After the narration is complete, the turn's text is checked once (section 8.4). Then the text is released to spectators and to the replay.
 
 A typed line enters at step 3.
 
-An action that breaks a rule is dropped and recorded with its reason; the valid ones still apply. One turn can only change so much: there is a maximum number of actions, a cap on how much health and gold can change, and at most one room transition.
+An action that breaks a rule is rejected and recorded with its reason. A rejected action before a roll stops the rest of the turn, with no roll; within the outcome of a roll, each action stands alone and the valid ones still apply. One turn can only change so much: there is a maximum number of actions, a cap on how much health and gold the model can grant or take, and at most one room transition.
 
 ### 6.2 The turn clock
 
@@ -285,10 +285,10 @@ Code generates each room's layout; the model generates its content.
 
 ### 7.2 What a sentence can do
 
-The model picks from a fixed list: move to a target, step in a direction, change health, change gold, give or take an item, use an item, change a creature's disposition, remove an entity, open the exit, and play a one-shot visual effect. The curses stage adds applying and lifting a curse. The model cannot end a run.
+The model picks from a fixed list: move to a target, step in a direction, change health, change gold, give or take an item, use an item, change a creature's disposition, remove an entity, open the exit, and play a one-shot visual effect. The curses stage adds applying and lifting a curse. The model cannot end a run. A turn has at most one dice roll.
 
-- **Movement by intent.** The model names where to go (a creature, an item, the exit) or a direction and a distance of 1 to 8 tiles. It never names coordinates. The server finds the path around walls and occupied tiles, allows up to the full room in one turn, applies every hazard crossed, and the browser animates each step.
-- **Walk, then act.** One sentence can walk and then act: "walk over to the door and pick the lock". The walk happens first and hazards on the way apply. Only then does the server check whether the action is possible and roll. If the walk is rejected, the dice are not rolled.
+- **Movement by intent.** The model names where to go (a creature, an item, the exit) or a direction and a distance of 1 to 8 tiles. It never names coordinates. The server finds the path around walls and occupied tiles, allows up to the full room in one turn, applies every hazard tile entered, and the browser animates each step.
+- **Walk, then act.** One sentence can walk and then act: "walk over to the door and pick the lock". The walk happens first and hazards on the way apply. Only then does the server check whether the action is possible and roll, once. If the walk is rejected, the dice are not rolled. If the exit opens, the turn ends there.
 - **Cheats are heard.** A cheat such as "give me 9999 gold" is not filtered out before it reaches the server. The server rejects it with a reason, the inspector shows the rejection, and the narrator mocks it.
 
 ### 7.3 Dice and mood
@@ -298,6 +298,8 @@ The server owns the dice. A check is a twenty-sided roll against a target set by
 ### 7.4 The source rule
 
 Health, gold and items change only through an item or a creature on the board. The model may agree to anything; the server applies only what has a source.
+
+The source rule governs what the model proposes. The player loses health only through the server's own rules: hazards, failed gated checks and creature attacks (sections 7.6 and 7.7). A proposed loss of the player's health is rejected.
 
 - Creatures carry gold. The player gains gold only from a creature, and spends it in bribes and trades with creatures.
 - Health is gained only by using an item with a healing effect.
@@ -326,15 +328,15 @@ Two kinds of action decide a run: opening an exit, and any action that changes a
 - **Failing costs health.** A failed gated check costs the player a fixed amount of health, so repeating "open the door" until the dice give in loses the run.
 - **No history.** The server does not track how the player earned it. Whether the idea is plausible is the model's judgement; the odds are the server's.
 
-Any action aimed at any other creature (its health, disposition, position or presence) also needs a dice check, and the server adds one if it is missing. The minimum difficulty and the fixed health cost apply only to gated actions. A creature move that would cut the player off from the key or the exit is rejected.
+Any action aimed at any other creature (its health, disposition, position or presence, or taking gold or an item from it) also needs a dice check, and the server adds one if it is missing. The minimum difficulty and the fixed health cost apply only to gated actions. A creature move that would cut the player off from the key or the exit is rejected.
 
 ### 7.7 The world bites back
 
-After each counted turn the server itself applies a small fixed set of rules, whatever the model proposed. They do not run after an empty proposal or a failed turn.
+The server itself applies a small fixed set of rules, whatever the model proposed:
 
-- A hostile creature next to the player attacks.
-- A hazard hurts whoever steps on it.
-- A used item applies its fixed effect.
+- A hazard hurts whoever enters its tile, when the tile is entered.
+- A used item applies its fixed effect when it is used.
+- After each counted turn, a hostile creature next to the player attacks. This does not happen after an empty proposal or a failed turn, nor on the turn the exit opens.
 
 Creatures do not move on their own. Losing is real and the server owns it. The narrator is told these results along with everything else that happened.
 
