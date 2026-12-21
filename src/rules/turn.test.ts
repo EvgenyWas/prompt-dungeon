@@ -883,6 +883,23 @@ describe("rules applied wherever an action is validated", () => {
 		]);
 	});
 
+	test("attackers are taken by identifier whatever order the room stores its creatures in", () => {
+		const stored = roomFromMap(["#####X##", "#.2P13.#", "########"], {
+			obstacle: "lock",
+			ref: "i9",
+			creatures: { 1: {}, 2: {}, 3: { disposition: "neutral" } },
+		});
+		const room = { ...stored, creatures: [...stored.creatures].reverse() };
+
+		const result = resolve(
+			room,
+			plain({ type: "effect", name: "spark", at: "player" }),
+			noRoll,
+		);
+
+		expect(effects(result).map((e) => e.attacker)).toEqual(["c1", "c2"]);
+	});
+
 	test("opening the exit in the final room wins with no transition", () => {
 		const room = roomFromMap(["##X##", "#.P.#", "#####"], {
 			depth: 5,
