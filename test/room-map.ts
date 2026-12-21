@@ -1,0 +1,101 @@
+import { PLAYER_MAX_HP } from "#config";
+import type { ItemEffect } from "#contract/catalogues.ts";
+import type {
+	Creature,
+	HeldItem,
+	Position,
+	RoomItem,
+	RoomState,
+} from "#rules/room.ts";
+
+type Options = {
+	depth?: number;
+	obstacle?: "guard" | "lock";
+	ref?: string;
+	player?: Partial<RoomState["player"]>;
+	creatures?: Record<string, Partial<Omit<Creature, "id" | "position">>>;
+	items?: { id: string; effect: ItemEffect; at?: string; holder?: string }[];
+	inventory?: HeldItem[];
+	key?: HeldItem | null;
+};
+
+/**
+ * Builds a room from a map: `#` wall, `.` floor, `X` exit, `P` player, `~` hazard on floor,
+ * a digit `n` creature `c<n>`, and any other lowercase letter a board item named by `items[].at`.
+ * The reserved exit tile is the exit's one floor neighbour.
+ */
+export function roomFromMap(map: string[], options: Options = {}): RoomState {
+	const find = (char: string) => {
+		const found: Position[] = [];
+		map.forEach((row, y) => {
+			[...row].forEach((c, x) => {
+				if (c === char) found.push([x, y]);
+			});
+		});
+		return found;
+	};
+	const only = (char: string) => {
+		const [position] = find(char);
+		if (!position) throw new Error(`map has no ${char}`);
+		return position;
+	};
+
+	const exit = only("X");
+	const reservedTile = (
+		[
+			[exit[0], exit[1] - 1],
+			[exit[0] + 1, exit[1]],
+			[exit[0], exit[1] + 1],
+			[exit[0] - 1, exit[1]],
+		] as Position[]
+	).find(([x, y]) => {
+		const c = map[y]?.[x];
+		return c !== undefined && c !== "#" && c !== "X";
+	});
+	if (!reservedTile) throw new Error("exit has no floor neighbour");
+
+	const creatures: Creature[] = Object.entries(options.creatures ?? {})
+		.map(([digit, fields]) => ({
+			id: `c${digit}`,
+			disposition: "hostile" as const,
+			health: 4,
+			defeated: false,
+			gold: 0,
+			items: [],
+			...fields,
+			position: only(digit),
+		}))
+		.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+
+	const items: RoomItem[] = (options.items ?? []).map(
+		({ id, effect, at, holder }) => {
+			if (holder) {
+				creatures.find((c) => c.id === holder)?.items.push(id);
+				return { id, effect, position: null };
+			}
+			return { id, effect, position: only(at ?? "") };
+		},
+	);
+
+	return {
+		depth: options.depth ?? 1,
+		tiles: map.map((row) => row.replace(/[^#X]/g, ".")),
+		exit: {
+			position: exit,
+			reservedTile,
+			obstacle: options.obstacle ?? "guard",
+			ref: options.ref ?? "c1",
+		},
+		hazards: find("~"),
+		player: {
+			position: only("P"),
+			health: PLAYER_MAX_HP,
+			gold: 0,
+			...options.player,
+		},
+		creatures,
+		items,
+		inventory: options.inventory ?? [],
+		key: options.key ?? null,
+	};
+}
