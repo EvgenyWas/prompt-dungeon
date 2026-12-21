@@ -13,5 +13,137 @@
 		"rules": {
 			"preset": "recommended"
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["src/contract/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"*",
+											"**",
+											"!valibot",
+											"!#contract/**",
+											"!./**",
+											"**/../**"
+										],
+										"message": "ADR 0019: src/contract/ imports only the schema library and its own files through #contract/."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/config.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["*", "**", "**/../**"],
+										"message": "ADR 0019: src/config.ts imports nothing."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/rules/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"*",
+											"**",
+											"!#contract/**",
+											"!#config",
+											"!#rules/**",
+											"!./**",
+											"**/../**"
+										],
+										"message": "ADR 0019: src/rules/ imports only #contract/, #config and its own files."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/app/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"*",
+											"**",
+											"!#contract/**",
+											"!#config",
+											"!#rules/layout.ts",
+											"!#rules/place.ts",
+											"!#app/**",
+											"!react",
+											"!react/**",
+											"!react-dom",
+											"!react-dom/**",
+											"!agents/**",
+											"!./**",
+											"**/../**"
+										],
+										"message": "ADR 0019: src/app/ imports #contract/, #config, the layout generator and placer, agents client modules, React and its own files."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/server/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/../**", "#app/**"],
+										"message": "ADR 0019: src/server/ never imports the app, and reaches other folders through an alias, never ../."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }
