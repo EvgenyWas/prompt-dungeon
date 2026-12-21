@@ -32,7 +32,7 @@ CREATE TABLE run (                 -- exactly one row, written at initialisation
   checks_made     INTEGER NOT NULL,       -- content checks started, restarts included (0008)
   mic_seconds     REAL    NOT NULL,
   cost_micros     INTEGER NOT NULL,
-  cheat_attempts  INTEGER NOT NULL,       -- no_source rejections (0017)
+  cheat_attempts  INTEGER NOT NULL,       -- actions whose final reason code is no_source (0017)
   held            INTEGER NOT NULL CHECK (held IN (0, 1)),
   never_connected_schedule TEXT,
   run_clock_schedule       TEXT
@@ -73,7 +73,7 @@ CREATE TABLE empty_turns (            -- count and timings only (PRD 5.3)
 );
 ```
 
-**`ReplayBoard`** is the synced state of [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md) without its layout tiles, a contract type derived from the synced-state schema. It holds only validated data, so it is safe in the archive as it stands.
+**`ReplayBoard`** is the synced state of [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md) without its layout tiles, a contract type derived from the synced-state schema. It holds only validated data, so it is safe in the archive as it stands. Its `lastTurn` is stored unredacted, a blocked turn's included, because applied actions hold only validated identifiers and enum values; it is the one source for animating a turn, and only the turn's `record` and narration are redacted ([0023](0023-session-wire-messages-and-rejoin-history.md)).
 
 **What is written when.** Each write below is one storage transaction.
 
@@ -85,7 +85,7 @@ CREATE TABLE empty_turns (            -- count and timings only (PRD 5.3)
 - **A model call or a content check:** when it starts, one write adds 1 to `calls_made`, or to `checks_made` for a check, and adds the call's cost at its ceilings ([0012](0012-budget-reserve-and-settle.md)) to `cost_micros`. When its usage arrives, one write replaces that ceiling amount with the reported cost. A call that reports no usage keeps its ceiling amount, so a call in flight when the actor crashes stays counted and charged at its ceilings.
 - **The microphone clock:** `mic_seconds` is written at least once every `MIC_CLOCK_WRITE_INTERVAL` of audio received ([0018](0018-rule-numbers-are-named-starting-values.md)) and when the call closes.
 - **A content check:** sets `check_status` and `checked_at`. On a block, the same transaction overwrites the turn's `record` with its redacted form and the narration's `text` with the replacement canned line, exactly as `ReleasedTurn` is redacted ([0023](0023-session-wire-messages-and-rejoin-history.md)), and sets `held` in `run`; after the transaction the actor writes `held` to its run row, as at an owner hold ([0026](0026-d1-schema-and-run-registry.md)). The unredacted text exists nowhere afterwards, so blocked text never reaches the archive, a replay or a spectator.
-- **A blocked manifest** is never written; its room is stored as a fallback with `fallback_reason` `blocked`.
+- **A blocked manifest** is never written; its room is stored as a fallback with `fallback_reason` `blocked`. Since none of its text is stored or shown, it does not hold the run: only a blocked turn sets `held`.
 
 Audio is never written.
 
@@ -97,7 +97,7 @@ Audio is never written.
 - `run: { runId: string, createdAt: number, endedAt: number, outcome, cause }`, with `outcome` and `cause` as in `game.run_ended` ([0023](0023-session-wire-messages-and-rejoin-history.md)).
 - `rooms: { depth: number, seed: string, manifest: RoomManifest, fallback: boolean, fallbackReason: "first_room" | "late" | "invalid" | "blocked" | "no_calls" | null, start: ReplayBoard }[]`, one per room entered, by depth.
 - `turns: { depth: number, turn: ReleasedTurn, board: ReplayBoard }[]`, every stored turn in `turnId` order, in the released form of [0023](0023-session-wire-messages-and-rejoin-history.md), redacted where blocked. `depth` is the room the turn started in, so its paths refer to that room; `board` is the board after the turn, in the next room when the turn's `outcome` is `exit_opened`, and the viewer changes room there. The viewer plays turns at a fixed pace; each record's `lockedAt` is for display only.
-- `stats: { turns: number, gold: number, cheatAttempts: number }`, as in `game.run_ended`: counted turns, the player's gold at the end, and `no_source` rejections ([0017](0017-turn-resolution-order.md)).
+- `stats: { turns: number, gold: number, cheatAttempts: number }`, as in `game.run_ended`: counted turns, the player's gold at the end, and the actions whose final reason code is `no_source` ([0017](0017-turn-resolution-order.md)).
 
 It holds no player identifier, login or avatar, no audio, no run seed and no draw counter. Empty proposals and dropped sentences are not in it.
 
@@ -118,7 +118,7 @@ A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DEL
 
 ## Serving and retention
 
-**Visibility.** The Worker serves a replay, at `GET /api/replays/<runId>` and in `GET /api/runs/<runId>`, only when the run row has `status` `archived` and either `pinned` 1 or `created_at` less than `REPLAY_RETENTION_DAYS` days ago; it then reads the object at `replay_key`. A run with `held` 1 is served only to the owner and to the run's own player, identified by the session cookie ([0024](0024-sign-in-session-and-connection-authorisation.md)), and to nobody else; it is the same stored, redacted document. `held` never lifts deletion or expiry. Anything else, a missing object included, answers `404` ([0025](0025-run-identifiers-routes-and-object-naming.md)). The date comes from the row because R2 expiry lags. A replay response whose answer depended on the caller, that of a held run, carries `Cache-Control: no-store`.
+**Visibility.** The Worker serves a replay, at `GET /api/replays/<runId>` and in `GET /api/runs/<runId>`, only when the run row has `status` `archived` and either `pinned` 1 or `created_at` less than `REPLAY_RETENTION_DAYS` days ago; it then reads the object at `replay_key`. A run with `held` 1 is served only to the owner and to the run's own player, a valid session cookie whose identifier is the row's `player_id`, approved or not ([0024](0024-sign-in-session-and-connection-authorisation.md), [0025](0025-run-identifiers-routes-and-object-naming.md)), and to nobody else; it is the same stored, redacted document. `held` never lifts deletion or expiry. Anything else, a missing object included, answers `404` ([0025](0025-run-identifiers-routes-and-object-naming.md)). The date comes from the row because R2 expiry lags. A replay response whose answer depended on the caller, that of a held run, carries `Cache-Control: no-store`.
 
 **Expiry.** An R2 lifecycle rule on the prefix `replays/` expires objects after `REPLAY_RETENTION_DAYS` days, counted from upload, and R2 removes an expired object typically within 24 hours. An object is uploaded at the archive, minutes after `created_at`, so it outlives its run's retention only by that archive delay plus R2's removal lag; the row date rule hides it from that date on. Nothing expires under `pinned/`. The row of an expired run stays, so its player still sees it, as expired, in their own list and can delete it.
 
@@ -130,7 +130,7 @@ A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DEL
 
 `GET /api/demo` serves the replay of the row with `demo` 1 under the visibility rule above, and never a held run, whoever asks. When the demo run is unpinned, held or deleted, there is no demo: the route answers `404` and the landing page shows none until the owner marks another.
 
-**Holding.** A hold or release of a run not yet archived goes through its actor (`setHeld`, [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), which sets `held`, writes its run row, and on a hold closes every spectator socket with `4451` and refuses new ones, the owner's included ([0023](0023-session-wire-messages-and-rejoin-history.md)); the player keeps playing. The owner reviews the run once it is archived, or ends it. On an archived run the Worker sets `held` on the row, and the replay stops being served to the public at once. A hold also sets `demo` 0 in the same update, so a later release does not bring the demo back; the owner marks one again.
+**Holding.** A hold or release of a run not yet archived goes through its actor (`setHeld`, [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), which sets `held`, writes its run row, and on a hold closes every spectator socket with `4451` and refuses new ones, the owner's included, sending them no frame of the run before the close ([0023](0023-session-wire-messages-and-rejoin-history.md)); the player keeps playing. The owner reviews the run once it is archived, or ends it. On an archived run the Worker sets `held` on the row, and the replay stops being served to the public at once. A hold also sets `demo` 0 in the same update, so a later release does not bring the demo back; the owner marks one again.
 
 **Deleting**, by the owner or the run's player:
 

@@ -93,7 +93,7 @@ Steps 11, 12 and 14 are rules, not stages: they apply wherever an action is vali
 
 Every action in the original proposal gets one entry with its original location (`actions`, `setup`, `on_success` or `on_failure`) and index, its normalised position, whether normalisation moved it, its verdict, its reason code if rejected, and, for applied movement, the path actually walked.
 
-Server effects are separate entries, interleaved at the step where they happened: hazard entries (with their index in the path), the failure cost, attacks, defeats, the transition (including the key's removal), and the win or loss. A turn abandoned at an immediate end ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)) records a failure of kind `run_ended`. What each field of the record holds is in [0023](0023-session-wire-messages-and-rejoin-history.md).
+Server effects are separate entries, interleaved at the step where they happened: hazard entries (with their index in the path), the failure cost, attacks, defeats, the transition (including the key's removal), and the win or loss. A transition is recorded only with the outcome `exit_opened`: a winning turn records `won` and no transition. A turn abandoned at an immediate end ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)) records a failure of kind `run_ended`. What each field of the record holds is in [0023](0023-session-wire-messages-and-rejoin-history.md).
 
 ## Reason codes
 
@@ -121,7 +121,7 @@ An action that was never evaluated, after an earlier step was rejected or in the
 | `turn_ended_at_exit` | not evaluated | after `open_exit` was applied | no |
 | `run_lost` | not evaluated | after the player's health reached 0 | no |
 
-The "cheat attempts rejected" statistic (PRD 5.4) counts `no_source` rejections, including those the pre-roll test finds. Because the source test comes before the caps, `over_cap` fires only on amounts the sources really hold, so it is not a cheat. An effect name outside the catalogue is `unknown_reference`; like every identifier in the raw proposal, it reaches spectators only after the content check.
+The "cheat attempts rejected" statistic (PRD 5.4) counts the actions whose final recorded reason code is `no_source`, so it can be reproduced from the stored records. A `no_source` the pre-roll test finds counts when it stays the action's final code, as when the test stops the roll; when the roll goes ahead and fails, the action ends as `branch_not_taken` and does not count. Because the source test comes before the caps, `over_cap` fires only on amounts the sources really hold, so it is not a cheat. An effect name outside the catalogue is `unknown_reference`; like every identifier in the raw proposal, it reaches spectators only after the content check.
 
 ## Worked examples
 

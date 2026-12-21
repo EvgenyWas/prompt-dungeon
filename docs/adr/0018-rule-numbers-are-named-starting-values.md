@@ -57,9 +57,11 @@ The ADR that uses each value is in brackets.
 | `MANIFEST_ATTEMPT_DEADLINE` [0022] | 15 s, estimate; the effective deadline is the player crossing | Stops a hung call from holding a slot |
 | `MANIFEST_RETRIES` [0016] | 1 | ADR 0016 |
 | `RECENT_TURNS_IN_PROMPT` [0022] | 3, estimate | Bounds input tokens |
-| Token ceilings in / out [0022]: proposal; narration; manifest; content check | 2,500 / 400; 2,000 / 160; 1,500 / 700; 1,500 / 64, all estimates | Narration at most about 60 words (PRD 5.8); replaced by the measured rule of ADR 0012 |
+| Token ceilings in / out [0022]: `PROPOSAL_TOKENS_IN` / `PROPOSAL_TOKENS_OUT`; `NARRATION_TOKENS_IN` / `NARRATION_TOKENS_OUT`; `MANIFEST_TOKENS_IN` / `MANIFEST_TOKENS_OUT`; `CHECK_TOKENS_IN` / `CHECK_TOKENS_OUT` | 2,500 / 400; 2,000 / 160; 1,500 / 700; 1,500 / 64, all estimates | Narration at most about 60 words (PRD 5.8); replaced by the measured rule of ADR 0012 |
+| `RETRY_FEEDBACK_MAX_CHARS` [0022] | 1,500, estimate | Estimate: system message about 2,500 + compact state about 1,400 + sentence 200 + 1,500 = 5,600 of the 7,500 characters `PROPOSAL_TOKENS_IN` x `PROMPT_CHARS_PER_TOKEN` allows; recent turns use the rest and are dropped first |
+| `FAILURE_DETAIL_MAX_CHARS` [0023] | 300, estimate | Enough for a few validation issues; `detail` goes into the content check, the stored record and the replay |
 | `CALLS_RESERVED_PER_TURN` [0008] | 3 | Proposal, one retry, narration |
-| Calls needed for an early start [0007] | 4 left | The early call plus the three reserved |
+| `EARLY_START_CALLS_LEFT` [0007] | 4 | The early call plus the three reserved |
 | `RESERVATION_MARGIN` [0012] | 10 min | Expiry after run length plus this |
 | `MAX_PINNED_RUNS` [0011] | 10 | Several pinned, one shown |
 | `MIC_CLOCK_WRITE_INTERVAL` [0011] | 5 s of audio, estimate | Bounds the audio a crash can leave uncounted without a storage write per audio frame |
@@ -71,13 +73,14 @@ The ADR that uses each value is in brackets.
 | `HISTORY_TURNS_ON_CONNECT` [0023] | 20, estimate | A third of a full run; the replay holds the rest |
 | `CLIENT_GRACE` [0023] | 2 s, estimate | Covers the trip to the browser before it gives up on a message |
 | `RECONNECT_ATTEMPTS` [0023] | 5, estimate | Retries with a doubling delay when the run is live but its socket will not open; then the browser offers a manual retry |
-| Flux `eager_eot_threshold` / `eot_threshold` [0009] | 0.5 / 0.7 | ADR 0009 starting values |
-| Call 1 speed bar / call 2 first token [0014] | 2.0 s median and 4.0 s p95 / 1.5 s median, estimates | Keeps the first step under 3 s |
+| `FLUX_EAGER_EOT_THRESHOLD` / `FLUX_EOT_THRESHOLD` [0009], sent as Flux's `eager_eot_threshold` / `eot_threshold` | 0.5 / 0.7 | ADR 0009 starting values |
+| Call 1 speed bar `CALL_1_SPEED_BAR_MEDIAN` / `CALL_1_SPEED_BAR_P95`; call 2 first token `CALL_2_FIRST_TOKEN_BAR` [0014] | 2.0 s / 4.0 s; 1.5 s median, estimates | Keeps the first step under 3 s |
+| `CHECK_IGNORES_S1` [0013] | false | S1 counts until stage 1 measures its false flags on fight talk; set to true by that measurement |
 | `RESERVATION_GATE` [0012] | 0.30 US dollars a run, estimate | At least about 33 runs a month |
 | `EXPIRY_REPORT_DEADLINE` [0012] | 10 s, estimate | An actor that does not answer by then is settled in full |
 | `PRICES` [0012] | The list prices of the models in use, per million tokens in / out, and the Flux price per audio minute, as in the research note | Copied from the Workers AI pricing page; a price change is a config change |
 | `PROMPT_CHARS_PER_TOKEN` [0022] | 3, estimate | English text and JSON average more characters per token than this, so a prompt within it stays under its input ceiling |
-| Run caps [PRD 8.3] | 60 turns, 200 calls, 10 min audio, 20 min, 2 runs a day, 20 spectators, 60 s silence, 1 / 10 US dollars | Fixed by PRD 8.3 |
+| Run caps [PRD 8.3]: `MAX_COUNTED_TURNS`; `CALL_CEILING`; `MIC_CLOCK_LIMIT`; `RUN_CLOCK_LIMIT`; `RUNS_PER_PLAYER_PER_DAY`; `MAX_SPECTATORS`; `MIC_AUTO_PAUSE_SILENCE`; `DAILY_CAP` / `MONTHLY_CAP` | 60 turns; 200 calls; 10 min of audio; 20 min; 2; 20; 60 s; 1 / 10 US dollars | Fixed by PRD 8.3 |
 | `LINE_MAX_CHARS` [0009, 0023] | 200 Unicode code points | Fixed by PRD 8.3, the typed line length; a spoken sentence is cut to it |
 | `SILENCE_THRESHOLD` [0009] | 0.04, the root mean square of a frame's samples scaled to -1..1 | The default `silenceThreshold` of the SDK's `VoiceClient` (`agents` 0.37.1); below it a frame counts as silence for the auto-pause and the heard delay |
 | `NEVER_CONNECTED` | 2 min | Fixed by PRD 5.4 |
@@ -92,7 +95,7 @@ Per-call deadlines and token ceilings are decided in [0022](0022-every-model-cal
 The balance aims at a forgiving game: a careful run wins about 70% of seeded runs, and repeated failed gated checks still end a run. Two tests of the config module hold the values to that.
 
 - **T1, spam loses.** Eight consecutive failed gated checks from full health lose the run: 8 x 2 = 16 = `PLAYER_MAX_HP`. Next to a hostile guard each failure also draws an attack, so the spam path loses after six there.
-- **T2, a careful run usually wins.** A careful run, saying one thing per sentence, wins about 70% of seeded runs. A seeded-simulation unit test confirms it at implementation time; the arithmetic below is an estimate.
+- **T2, a careful run usually wins.** A careful run, saying one thing per sentence, wins about 70% of seeded runs. A seeded-simulation unit test confirms it at implementation time: it plays `T2_RUNS` (1,000) seeded careful runs and passes when the win rate is from `T2_WIN_RATE_MIN` (0.60) to `T2_WIN_RATE_MAX` (0.80), both estimates around the 70% target. The arithmetic below is an estimate.
 
 Arithmetic for T2 (estimate). It assumes befriending and opening are two sentences; a player who says both in one sentence needs one roll fewer, so the estimate is pessimistic:
 
