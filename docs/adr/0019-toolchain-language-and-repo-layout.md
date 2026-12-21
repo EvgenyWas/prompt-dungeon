@@ -1,0 +1,48 @@
+---
+status: accepted
+date: 2026-12-21
+---
+
+# TypeScript in one package, built with Vite and the Cloudflare Vite plugin, tested with Vitest
+
+All code is TypeScript in strict mode, in one npm package at the repository root. The Worker, the two Durable Object classes and the browser app are built from that package, and they share one contract module, so the action list and the wire messages are defined once ([0020](0020-one-schema-for-the-contract.md)). Vite with the Cloudflare Vite plugin builds and serves the app and the Worker. Vitest runs the tests: pure modules in Node, IO modules inside the Workers runtime through the Cloudflare Vitest plugin.
+
+## Layout
+
+| Path | Holds | May import |
+|---|---|---|
+| `src/contract/` | The **shared contract module**: the proposal and action schema, identifiers, the room manifest schema, the wire messages, and the types inferred from them | Only the schema library |
+| `src/config.ts` | The config module of named numbers ([0018](0018-rule-numbers-are-named-starting-values.md)) | Nothing |
+| `src/rules/` | Pure game logic: normalisation, validation, turn resolution, dice, pathfinding, layout and placement | `src/contract/`, `src/config.ts` |
+| `src/server/` | The Worker entry, the session actor and the budget object, and their thin IO edges: Workers AI, D1, R2 | Everything above, `agents`, platform modules |
+| `src/app/` | The React single-page app and its board canvas | `src/contract/`, `src/config.ts`, `agents` client modules, React |
+| `test/fixtures/` | Fixed seeds, fake model and transcription clients, scripted sentences | Anything |
+
+- Unit tests sit next to the module they test as `*.test.ts`. Tests that need the Workers runtime are named `*.worker.test.ts`.
+- `src/rules/` imports no platform module, no `agents` module and nothing from `src/server/` or `src/app/`, so it runs and tests in plain Node. The browser never imports `src/rules/`: it draws what the server sends ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
+- One Wrangler configuration, `wrangler.jsonc`, sits at the root ([0027](0027-environments-bindings-and-secrets.md)).
+
+## Tools
+
+- **Language.** TypeScript with `strict` on. Types come from the schema, never written twice ([0020](0020-one-schema-for-the-contract.md)). Worker types are generated with `wrangler types` from `wrangler.jsonc`.
+- **Build and dev server.** Vite with `@cloudflare/vite-plugin`. In development the Worker and its Durable Objects run in the local `workerd` runtime, and the same build produces the app's static assets and the Worker. The app is served as a single-page application (`assets.not_found_handling: "single-page-application"`).
+- **Tests.** Vitest. Pure modules run in Node. IO modules run in `workerd` through `@cloudflare/vitest-plugin` and its `cloudflareTest()` plugin, with `remoteBindings: false` so a test never reaches a real Cloudflare resource. Workers AI has no local simulation, so the model and transcription clients are always fakes in tests.
+- **Package manager.** npm, with `package-lock.json` committed. Every dependency is pinned to an exact version, `agents` above all, since the part of it the design relies on is beta ([0009](0009-voice-through-a-custom-flux-transcriber.md)). An upgrade is its own commit with its tests.
+- **Scripts.** `npm run typecheck`, `npm run lint` and `npm test` are the checks run before every commit. `npm run dev` starts the local server. Formatting and lint rules are tooling, not part of this decision.
+- **Node.** The version Wrangler requires, at least 22.19 on 2026-12-21.
+
+The versions current when this was written are recorded in [stage-1-research.md](../stage-1-research.md).
+
+## Considered options
+
+- **A monorepo with workspaces for the server, the app and the contract.** Turned down: three packages, three builds and three dependency lists for one owner, when one package with import rules gives the same separation.
+- **JavaScript with JSDoc types.** Turned down: the contract is the centre of the project, and its types should be checked everywhere it is used.
+- **The earlier Workers Vitest pool package.** Not an option any more: Cloudflare's testing page names `@cloudflare/vitest-plugin` as its successor.
+- **Vite+ (`vite-plus`), which bundles Vite with lint, format, type checks and tests behind one CLI.** Not adopted: the Cloudflare Vite plugin and Vitest are enough, and one more toolchain layer must justify itself. It can be adopted later without changing the layout.
+- **Wrangler alone, with a separate bundler for the app.** Turned down: two dev servers, and the app would not run against the Worker the way it runs in production.
+
+## Consequences
+
+- The contract module is the one place a coding agent changes to add an action or a message; the server, the app and the prompt schema follow from it.
+- Pure logic has no runtime dependency, so most tests run in milliseconds without `workerd`.
+- Tests never call Workers AI. A check against a real model is a human-run script outside the unit suite (`AGENTS.md`).

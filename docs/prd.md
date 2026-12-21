@@ -207,7 +207,7 @@ Latency is the primary showcase.
 - A turn that takes more than 10 seconds to resolve is abandoned as a failed turn (sections 6.2 and 6.3).
 - What is left of the wait is dressed as personality: the narrator "sighs", "consults the rulebook", or "sulks", using canned lines chosen in the browser.
 
-The first step is estimated at about 3.5 s median before tuning. The 1.5 s aim is at risk, not disproved (section 11).
+The first step is estimated at about 2.5 s median before tuning, if the proposal call meets its speed bar ([ADR 0014](adr/0014-models-chosen-by-bake-off.md)). The 1.5 s aim is at risk, not disproved (section 11).
 
 ### 5.8 The narrator
 
@@ -436,9 +436,9 @@ Optional stages, in this order:
 
 | Risk | What happens if it comes true |
 |---|---|
-| The first step is too slow. It is estimated at 3.5 s median before tuning, against a 3 s ceiling and a 1.5 s aim | Stage 1 measures it first. The proposal is simplified, then a smaller model is tried. If the ceiling still cannot be met, the work goes back to the owner |
+| The first step is too slow. It is estimated at about 2.5 s median before tuning, if the proposal call meets its speed bar, against a 3 s ceiling and a 1.5 s aim; the 95th percentile may exceed its 5 s ceiling | Stage 1 measures it first. The proposal is simplified, then a smaller model is tried. If the ceiling still cannot be met, the work goes back to the owner |
 | The voice module of the Agents SDK is in beta, and the part the design depends on is exported but undocumented | It may change between versions. The version is pinned, and stage 1 proves the path before anything is built on it |
-| Three of the five candidate models are not on Cloudflare's JSON mode list, and Cloudflare does not guarantee a schema for any model | The server validates everything regardless. If no candidate passes the bake-off, the proposal is simplified |
+| Five of the six candidate models are not on Cloudflare's JSON mode list, and Cloudflare does not guarantee a schema for any model | The server validates everything regardless. If no candidate passes the bake-off, the proposal is simplified |
 | Costs are estimates, and the worst-case cost of a run is not yet known | The run and turn limits may have to drop to keep the strict stop inside 10 dollars |
 | The second spending cap may not count the calls the game makes | The game's own budget count is the stop that matters. The second cap is a backstop only |
 | The content check flags ordinary fight talk | Many runs would be held for review. Stage 1 measures it, and the category is ignored if it does |
