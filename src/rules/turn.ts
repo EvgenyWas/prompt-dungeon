@@ -1,3 +1,5 @@
+import { clamp, sortBy } from "es-toolkit";
+
 import {
 	CREATURE_ATTACK_DAMAGE,
 	DEFAULT_ADDED_DIFFICULTY,
@@ -776,7 +778,7 @@ export const resolve = (
 			DIFFICULTY_ORDER.indexOf(asked) < DIFFICULTY_ORDER.indexOf(minimum)
 				? minimum
 				: asked;
-		const mood = Math.min(MOOD_MAX, Math.max(MOOD_MIN, proposed.mood ?? 0));
+		const mood = clamp(proposed.mood ?? 0, MOOD_MIN, MOOD_MAX);
 		const target = gated
 			? Math.max(TARGET[difficulty] - mood, TARGET[minimum])
 			: TARGET[difficulty] - mood;
@@ -846,14 +848,15 @@ export const resolve = (
 	resolveTurn();
 
 	if (!turn.ended) {
-		const attackers = turn.state.creatures
-			.filter(
+		const attackers = sortBy(
+			turn.state.creatures.filter(
 				(creature) =>
 					creature.disposition === "hostile" &&
 					!creature.defeated &&
 					isNextTo(creature.position, turn.state.player.position),
-			)
-			.sort((a, b) => creatureNumber(a.id) - creatureNumber(b.id));
+			),
+			[(creature) => creatureNumber(creature.id)],
+		);
 		for (const attacker of attackers) {
 			if (turn.ended) break;
 			hurtPlayer(turn, "attack", CREATURE_ATTACK_DAMAGE, attacker.id);
@@ -880,10 +883,9 @@ const buildRecord = (
 		...events.filter(
 			(event) => event.kind === "effect" || !isNotEvaluated(event.entry),
 		),
-		...received
-			.filter(isNotEvaluated)
-			.sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-			.map((entry): Event => ({ kind: "action", entry })),
+		...sortBy(received.filter(isNotEvaluated), [
+			(entry) => entry.position ?? 0,
+		]).map((entry): Event => ({ kind: "action", entry })),
 		...received
 			.filter((entry) => entry.reason === "too_many_actions")
 			.map((entry): Event => ({ kind: "action", entry })),
