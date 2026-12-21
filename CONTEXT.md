@@ -61,6 +61,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Server effect**: a change the server makes on its own during a turn: a hazard entry, the failure cost, an attack, a defeat, a room transition (with the key's removal), a win or a loss. Recorded in the order it happened.
 - **Rule number**: a named value in the config module, such as `PLAYER_MAX_HP`. Starting values are in ADR 0018.
 - **Shared contract module**: the one code module that defines the proposal, the room manifest and the wire messages as schemas, imported by the Worker, the session actor and the browser app (ADRs 0019, 0020).
+- **Schema version**: the integer the shared contract module carries; it rises by one whenever any contract schema changes shape, and a run and its replay keep the one the run started under. Distinct from the replay version, which versions the replay document (ADRs 0020, 0023).
 
 ## Rooms
 
