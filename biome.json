@@ -33,7 +33,7 @@
 											"!./**",
 											"**/../**"
 										],
-										"message": "ADR 0019: src/contract/ imports only the schema library and its own files through #contract/."
+										"message": "src/contract/ imports only the schema library and its own files through #contract/."
 									}
 								]
 							}
@@ -53,7 +53,7 @@
 								"patterns": [
 									{
 										"group": ["*", "**", "**/../**"],
-										"message": "ADR 0019: src/config.ts imports nothing."
+										"message": "src/config.ts imports nothing."
 									}
 								]
 							}
@@ -81,7 +81,7 @@
 											"!./**",
 											"**/../**"
 										],
-										"message": "ADR 0019: src/rules/ imports only #contract/, #config and its own files."
+										"message": "src/rules/ imports only #contract/, #config and its own files."
 									}
 								]
 							}
@@ -116,7 +116,7 @@
 											"!./**",
 											"**/../**"
 										],
-										"message": "ADR 0019: src/app/ imports #contract/, #config, the layout generator and placer, agents client modules, React and its own files."
+										"message": "src/app/ imports #contract/, #config, the layout generator and placer, agents client modules, React and its own files."
 									}
 								]
 							}
@@ -136,7 +136,7 @@
 								"patterns": [
 									{
 										"group": ["**/../**", "#app/**"],
-										"message": "ADR 0019: src/server/ never imports the app, and reaches other folders through an alias, never ../."
+										"message": "src/server/ never imports the app, and reaches other folders through an alias, never ../."
 									}
 								]
 							}

@@ -98,7 +98,7 @@ afterAll(() => {
 	rmSync(dir, { recursive: true, force: true });
 });
 
-describe("ADR 0019 import boundaries", () => {
+describe("import boundaries", () => {
 	test.each(probes)(
 		"$file importing $specifier: allowed $allowed",
 		({ file, allowed }) => {
