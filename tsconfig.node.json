@@ -1,8 +1,14 @@
 {
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
-		"types": ["node"]
+		"types": ["node"],
+		"jsx": "react-jsx"
 	},
-	"include": ["*.config.ts", "test/**/*.test.ts", "src/**/*.test.ts"],
+	"include": [
+		"*.config.ts",
+		"test/**/*.test.ts",
+		"src/**/*.test.ts",
+		"src/**/*.test.tsx"
+	],
 	"exclude": ["**/*.worker.test.ts"]
 }

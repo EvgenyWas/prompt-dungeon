@@ -8,7 +8,14 @@ export default defineConfig({
 				test: {
 					name: "unit",
 					include: ["src/**/*.test.ts", "test/**/*.test.ts"],
-					exclude: ["**/*.worker.test.ts"],
+					exclude: ["**/*.worker.test.ts", "src/app/**"],
+				},
+			},
+			{
+				test: {
+					name: "app",
+					include: ["src/app/**/*.test.{ts,tsx}"],
+					environment: "happy-dom",
 				},
 			},
 			{

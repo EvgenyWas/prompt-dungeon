@@ -113,7 +113,7 @@
 			}
 		},
 		{
-			"includes": ["src/app/**", "!**/*.test.ts"],
+			"includes": ["src/app/**", "!**/*.test.ts", "!**/*.test.tsx"],
 			"linter": {
 				"rules": {
 					"style": {
