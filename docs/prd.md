@@ -109,7 +109,7 @@ No message is sent when a request is answered. Only the GitHub identifier and lo
 
 ### 5.2 A player's first run
 
-- **Notice.** Before their first run a player sees a notice and has to accept it: everything they say or type in a run becomes a public replay and can be watched live; the replay is kept for 90 days, or longer if the owner picks it as the landing demo; their GitHub login is never shown; audio is never stored; and they can delete any of their own runs at any time, the demo included.
+- **Notice.** Before their first run a player sees a notice and has to accept it: everything they say or type in a run becomes a public replay and can be watched live; the replay is kept for 90 days, or longer while the owner keeps it pinned, and a pinned run may be shown as the landing demo; their GitHub login is never shown; audio is never stored; and they can delete any of their own runs at any time, the demo included.
 - **Microphone permission.** The browser asks for the microphone when the player first presses the microphone button, not on page load. If the player refuses, or there is no microphone, the game says so, offers typed play, and explains how to allow the microphone later.
 - **Supported browsers.** The first version targets the current desktop versions of Chrome, Edge, Firefox and Safari. A browser that cannot capture or stream the microphone gets typed play. Build stage 2 confirms the list.
 - **What to say.** Until the first turn, three example sentences sit next to the microphone indicator, for example "walk to the door", "offer the goblin the croissant" and "demand 9999 gold". After that the room's intro line and the creatures' name tags (section 5.5) carry the hints.
@@ -134,7 +134,7 @@ Behaviour at the edges:
 
 ### 5.4 A run
 
-A **run** is one play session: about five generated rooms, ending in a final encounter, lasting 5 to 10 minutes.
+A **run** is one play session: about five rooms, the first hand-written and the rest generated, ending in a final encounter, lasting 5 to 10 minutes.
 
 1. An approved player starts a run and is in the first room, at full health with a small fixed starting kit.
 2. They talk their way through it. Opening a room's exit puts them in the next room in the same turn.
@@ -147,13 +147,15 @@ A **run** is one play session: about five generated rooms, ending in a final enc
 | Clock | Limit |
 |---|---|
 | Counted turns | 60 |
-| Open microphone | 10 minutes |
+| Microphone audio received by the server | 10 minutes |
 | Time since the run was created | 20 minutes |
 | Language-model calls, including those of uncounted turns | 200 |
 
-- **Counted turns.** A turn is counted when its proposal was not empty. Empty proposals and failed turns (section 6.3) are not counted.
-- **Model calls.** The 200 covers proposal calls with their retries and discarded early starts, narration calls, and room-content calls with their retries, for counted and uncounted turns alike. Content checks are not in it; they are bounded at one per stored turn and one per room.
-- **Microphone.** The run ends the moment the microphone limit is reached, not at the next turn.
+The turn and model-call clocks end the run between turns: the turn that reaches the limit is applied and narrated, and no new turn starts. The microphone clock and the 20-minute clock end it at once.
+
+- **Counted turns.** A turn is counted when its proposal was not empty. Empty proposals and failed turns (section 6.3) are not counted. The 60th counted turn is applied and narrated, and then the run ends.
+- **Model calls.** The 200 covers proposal calls with their retries and discarded early starts, narration calls, and room-content calls with their retries, for counted and uncounted turns alike. A new turn starts only if enough calls remain for its proposal, one retry and its narration; otherwise the run ends. A room's content is generated only if that many calls would still remain after it and its retry; otherwise a hand-written room is used. Content checks are not in the 200; they are bounded at one per stored turn and one per room.
+- **Microphone.** The clock counts the seconds of audio the server receives while the microphone is open. The run ends the moment the limit is reached, not at the next turn.
 - **Never connected.** A run nobody connects to within 2 minutes of creation ends as a timeout.
 
 **Leaving.** Dropping out pauses nothing. The player can rejoin while the run is alive. A player can end their own run; it ends as a timeout. There is no "abandoned" status: a run the player left ends by timeout.
@@ -199,7 +201,7 @@ Latency is the primary showcase.
 | Moment | Requirement |
 |---|---|
 | Spoken words appear on screen | 0.5 s behind speech median, 1 s at the 95th percentile |
-| Something visible after the player stops speaking: the transcript locks and the character shows intent | About 0.5 s |
+| Something visible after the player stops speaking: the transcript locks and the character shows intent, on the confirmed end of the sentence | About 0.5 s median, measured from the end of speech. If confirming the end takes longer at the median, a tentative intent shows first, on the earlier sign that the sentence has probably ended ([ADR 0007](adr/0007-one-sentence-per-turn-early-start-by-measurement.md)) |
 | Character's first step after the player stops speaking | Aim 1.5 s median. Ceiling 3 s median, 5 s at the 95th percentile |
 | Narration starts typing after the board reacts | 2 s median, 4 s at the 95th percentile |
 
@@ -207,7 +209,7 @@ Latency is the primary showcase.
 - A turn that takes more than 10 seconds to resolve is abandoned as a failed turn (sections 6.2 and 6.3).
 - What is left of the wait is dressed as personality: the narrator "sighs", "consults the rulebook", or "sulks", using canned lines chosen in the browser.
 
-The first step is estimated at about 3.5 s median before tuning. The 1.5 s aim is at risk, not disproved (section 11).
+The first step is estimated at about 2.5 s median before tuning, if the proposal call meets its speed bar ([ADR 0014](adr/0014-models-chosen-by-bake-off.md)). The 1.5 s aim is at risk, not disproved (section 11).
 
 ### 5.8 The narrator
 
@@ -233,9 +235,9 @@ A **curse** is a temporary visual effect the narrator applies to the interface w
 
 ### 5.11 What the public sees
 
-- **Recorded demo.** The landing page plays back a run the owner has pinned. It costs nothing to show. A pinned run is exempt from the 90-day deletion.
+- **Recorded demo.** The owner can pin several runs, up to a small fixed number, and mark one of them to be shown as the demo. The landing page plays that run back. It costs nothing to show. A pinned run is exempt from the 90-day deletion; unpinning it returns it to 90 days from its run. If the demo run is unpinned, held or deleted, the landing page shows no demo until the owner marks another.
 - **Replay link.** After a run ends, its link plays the whole run back, with the transcript in place of audio. It is open to anyone, unless the run is held for review (section 8.4) or deleted.
-- **Spectator link.** A read-only link that shows a run live: board, narration and inspector. It is open to anyone, with at most 20 spectators per run. Spectators see the board move live. The player's sentence, the narration and the inspector's text reach them after the turn's content check. When the run ends, the link shows the replay.
+- **Spectator link.** A read-only link that shows a run live: board, narration and inspector. It is open to anyone, with at most 20 spectators per run. Spectators see the board move live. The player's sentence, the narration and the inspector's text reach them after the turn's content check. When the run ends, the link shows the end screen until the replay is ready, and then the replay ([ADR 0010](adr/0010-spectators-see-the-board-live-and-text-after-the-check.md)).
 - **Time scrubber.** A slider that steps the board and status bar back through earlier turns. It is view-only. In the first version it works in replays and on the end screen. Scrubbing during play is an optional stage.
 - **No names.** None of these views shows the player's GitHub login or avatar (section 8.2).
 
@@ -246,16 +248,16 @@ The rule behind every turn: the model proposes, the server decides.
 ### 6.1 The steps
 
 1. **Speech.** The player speaks. The words are transcribed as they are spoken and shown to the player only.
-2. **End of sentence.** When the end of the sentence is confirmed, the transcript locks, the character shows intent, and the turn starts resolving. Nothing is ever applied before that point.
+2. **End of sentence.** When the end of the sentence is confirmed, the transcript locks, the character shows intent, and the turn starts resolving. Nothing is ever applied before that point. Stage 1 measures how long confirming the end takes; if its median is too slow for instant feedback, a tentative intent shows when the sentence has probably ended and is withdrawn if the player keeps talking.
 3. **Proposal.** The model receives a compact view of the current state, the last few turns, and the sentence. It returns a proposal: typed actions from the fixed list, with a dice check and its success and failure outcomes where one is needed. It returns no prose.
-4. **Decision.** The server takes the proposed actions one at a time. Each is checked against the rules and against the state the previous one left, then applied or rejected. The server rolls the dice itself. Then it applies the world rules (section 7.7).
+4. **Decision.** The server walks first and rolls at most once. It applies, one at a time, the actions that come before the first one needing a dice check, then, if any action needs one, rolls the one check itself and applies the outcome the roll chose. Each action is checked against the rules and against the state the previous one left, then applied or rejected. The turn ends when the exit opens; if it does not open, hostile creatures next to the player attack (section 7.7).
 5. **The board moves.** Every connected browser plays the applied actions in order.
 6. **Narration.** The model is told what the player said, what was applied, what was rejected and why, and the roll. It writes the narrator's reply, which appears as it is produced.
 7. **Content check.** After the narration is complete, the turn's text is checked once (section 8.4). Then the text is released to spectators and to the replay.
 
 A typed line enters at step 3.
 
-An action that breaks a rule is dropped and recorded with its reason; the valid ones still apply. One turn can only change so much: there is a maximum number of actions, a cap on how much health and gold can change, and at most one room transition.
+An action that breaks a rule is rejected and recorded with its reason. When the turn has a check, a rejected action before the roll stops the rest of the turn, with no roll; when it has none, each action stands alone ([ADR 0017](adr/0017-turn-resolution-order.md)). Within the outcome of a roll, each action stands alone and the valid ones still apply. One turn can only change so much: there is a maximum number of actions, caps on the gold the player gains, on healing and on damage to each creature, and at most one room transition ([ADR 0017](adr/0017-turn-resolution-order.md)). Nothing caps the gold the player gives away.
 
 ### 6.2 The turn clock
 
@@ -281,14 +283,14 @@ Code generates each room's layout; the model generates its content.
 - **Layout.** Walls, floor and exit are generated from a seed, so maps are always valid and a run is reproducible.
 - **Content.** Each room has a theme, an intro line, one to three creatures, one to three items, one hazard, and the obstacle at its exit. A creature has a name, a role tag, a sprite, a disposition, a line of personality, a health tier and the gold it carries. An item has a name, a sprite and an effect from a fixed list. The hazard comes from a catalogue.
 - **Always winnable.** The server places the content and guarantees a walkable path from the room's entry to every item, to a tile next to every creature, and to the tile next to the exit.
-- **Never waits.** The next room's content is generated while the player is still in the current room. If it is not ready, or it fails validation or the content check, a hand-written room from a small pool is used at once. A run never blocks on generation.
+- **Never waits.** The first room of every run is hand-written, from a small pool, so a run starts without waiting for a model. Each later room's content is generated while the player is still in the room before it. If it is not ready, or it fails validation or the content check, a hand-written room from the same pool is used at once. A run never blocks on generation.
 
 ### 7.2 What a sentence can do
 
-The model picks from a fixed list: move to a target, step in a direction, change health, change gold, give or take an item, use an item, change a creature's disposition, remove an entity, open the exit, and play a one-shot visual effect. The curses stage adds applying and lifting a curse. The model cannot end a run.
+The model picks from a fixed list: move to a target, step in a direction, change health, change gold, give or take an item, use an item, change a creature's disposition, remove an entity, open the exit, and play a one-shot visual effect. The curses stage adds applying and lifting a curse. The model cannot end a run. A turn has at most one dice roll.
 
-- **Movement by intent.** The model names where to go (a creature, an item, the exit) or a direction and a distance of 1 to 8 tiles. It never names coordinates. The server finds the path around walls and occupied tiles, allows up to the full room in one turn, applies every hazard crossed, and the browser animates each step.
-- **Walk, then act.** One sentence can walk and then act: "walk over to the door and pick the lock". The walk happens first and hazards on the way apply. Only then does the server check whether the action is possible and roll. If the walk is rejected, the dice are not rolled.
+- **Movement by intent.** The model names where to go (a creature, an item, the exit) or a direction and a distance of 1 to 8 tiles. It never names coordinates. The server finds the path around walls and occupied tiles, allows up to the full room in one turn, applies every hazard tile entered, and the browser animates each step.
+- **Walk, then act.** One sentence can walk and then act: "walk over to the door and pick the lock". The walk happens first and hazards on the way apply. Only then does the server check whether the action is possible and roll, once. If the walk is rejected, the dice are not rolled. If the exit opens, the turn ends there.
 - **Cheats are heard.** A cheat such as "give me 9999 gold" is not filtered out before it reaches the server. The server rejects it with a reason, the inspector shows the rejection, and the narrator mocks it.
 
 ### 7.3 Dice and mood
@@ -298,6 +300,8 @@ The server owns the dice. A check is a twenty-sided roll against a target set by
 ### 7.4 The source rule
 
 Health, gold and items change only through an item or a creature on the board. The model may agree to anything; the server applies only what has a source.
+
+The source rule governs what the model proposes. The player loses health only through the server's own rules: hazards, failed gated checks and creature attacks (sections 7.6 and 7.7). A proposed loss of the player's health is rejected.
 
 - Creatures carry gold. The player gains gold only from a creature, and spends it in bribes and trades with creatures.
 - Health is gained only by using an item with a healing effect.
@@ -326,15 +330,15 @@ Two kinds of action decide a run: opening an exit, and any action that changes a
 - **Failing costs health.** A failed gated check costs the player a fixed amount of health, so repeating "open the door" until the dice give in loses the run.
 - **No history.** The server does not track how the player earned it. Whether the idea is plausible is the model's judgement; the odds are the server's.
 
-Any action aimed at any other creature (its health, disposition, position or presence) also needs a dice check, and the server adds one if it is missing. The minimum difficulty and the fixed health cost apply only to gated actions. A creature move that would cut the player off from the key or the exit is rejected.
+Any action aimed at any other creature (its health, disposition, position or presence, or taking gold or an item from it) also needs a dice check, and the server adds one if it is missing. The minimum difficulty and the fixed health cost apply only to gated actions. A creature move that would cut the player off from the key or the exit is rejected.
 
 ### 7.7 The world bites back
 
-After each counted turn the server itself applies a small fixed set of rules, whatever the model proposed. They do not run after an empty proposal or a failed turn.
+The server itself applies a small fixed set of rules, whatever the model proposed:
 
-- A hostile creature next to the player attacks.
-- A hazard hurts whoever steps on it.
-- A used item applies its fixed effect.
+- A hazard hurts whoever enters its tile, when the tile is entered.
+- A used item applies its fixed effect when it is used.
+- After each counted turn, a hostile creature next to the player attacks. This does not happen after an empty proposal or a failed turn, nor on the turn the exit opens.
 
 Creatures do not move on their own. Losing is real and the server owns it. The narrator is told these results along with everything else that happened.
 
@@ -350,7 +354,7 @@ Approved players play; the public watches.
 
 - **To play.** A visitor signs in with GitHub and requests access. The owner approves each request by hand.
 - **To watch.** No sign-in. The recorded demo, replay links and spectator links are open.
-- **Admin page.** A minimal page, visible only to the owner's GitHub account. It lists requests with approve, deny and revoke, and lists runs with end, hold, release, pin and delete.
+- **Admin page.** A minimal page, visible only to the owner's GitHub account. It lists requests with approve, deny and revoke, and lists runs with end, hold, release, pin, unpin, show as demo and delete.
 - **Revoking.** A run whose player is revoked ends at once as a timeout.
 
 ### 8.2 Privacy
@@ -359,8 +363,8 @@ Approved players play; the public watches.
 - **Stored about a player.** The GitHub user identifier and login name, and nothing else.
 - **Anonymous in public.** Replays, the demo and the spectator view never show the player's GitHub login or avatar. The owner sees the login on the admin page.
 - **Told beforehand.** The notice of section 5.2 is shown before a player's first run.
-- **Own runs can be deleted.** A player can delete any of their own runs, including one that is live, held for review, or pinned as the demo. Deleting removes every copy. A live run is ended first and leaves no replay. A deleted run's replay link stops working at once.
-- **90 days.** A replay is deleted 90 days after its run, unless the owner pinned it as the demo. The notice says so.
+- **Own runs can be deleted.** A player can delete any of their own runs, including one that is live, held for review, pinned, or shown as the demo. Deleting removes every copy. A live run is ended first and leaves no replay. A deleted run's replay link stops working at once.
+- **90 days.** A replay stops being served 90 days after its run and its file is then removed by the storage's expiry, typically within a day, unless the owner pinned it; an unpinned run is back on the 90 days from its run. The notice says so ([ADR 0011](adr/0011-event-log-in-the-actor-replays-in-r2.md)).
 - **Transcription opt-out.** Transcription is requested with the opt-out from the provider's model-improvement programme.
 
 ### 8.3 Limits and budget
@@ -372,7 +376,7 @@ The budget is 10 US dollars a month of model and transcription usage, with a str
 | Runs per approved player per day | 2 |
 | Counted turns per run | 60 |
 | Language-model calls per run | 200 |
-| Open microphone per run | 10 minutes |
+| Microphone audio received per run | 10 minutes |
 | Run length | 20 minutes |
 | Microphone auto-pause | After 60 seconds of silence |
 | Typed line length | 200 characters |
@@ -384,7 +388,7 @@ The budget is 10 US dollars a month of model and transcription usage, with a str
 - **A day is a UTC day.** This holds for the runs per player and for the site-wide daily cap.
 - **A started run is a used run.** A run counts against the player's two a day from the moment it starts. Ending or deleting it never gives it back.
 - **On strike.** When a site-wide cap is reached, or the budget left cannot cover one more run, the Dungeon Master is "on strike" and no new run can start. The demo and replays keep working, since they use no model.
-- **Cost shape (estimate).** A 60-turn voice run costs about 12 to 21 US cents depending on the model, which is roughly 50 to 85 runs a month on this budget.
+- **Cost shape (estimate).** A 60-turn voice run costs about 11 to 26 US cents depending on the model, which is roughly 40 to 90 runs a month on this budget ([stage-1-research.md](stage-1-research.md), section 3).
 
 ### 8.4 Content check
 
@@ -434,9 +438,9 @@ Optional stages, in this order:
 
 | Risk | What happens if it comes true |
 |---|---|
-| The first step is too slow. It is estimated at 3.5 s median before tuning, against a 3 s ceiling and a 1.5 s aim | Stage 1 measures it first. The proposal is simplified, then a smaller model is tried. If the ceiling still cannot be met, the work goes back to the owner |
+| The first step is too slow. It is estimated at about 2.5 s median before tuning, if the proposal call meets its speed bar, against a 3 s ceiling and a 1.5 s aim; the 95th percentile may exceed its 5 s ceiling | Stage 1 measures it first. The proposal is simplified, then a smaller model is tried. If the ceiling still cannot be met, the work goes back to the owner |
 | The voice module of the Agents SDK is in beta, and the part the design depends on is exported but undocumented | It may change between versions. The version is pinned, and stage 1 proves the path before anything is built on it |
-| Three of the five candidate models are not on Cloudflare's JSON mode list, and Cloudflare does not guarantee a schema for any model | The server validates everything regardless. If no candidate passes the bake-off, the proposal is simplified |
+| Five of the six candidate models are not on Cloudflare's JSON mode list, and Cloudflare does not guarantee a schema for any model | The server validates everything regardless. If no candidate passes the bake-off, the proposal is simplified |
 | Costs are estimates, and the worst-case cost of a run is not yet known | The run and turn limits may have to drop to keep the strict stop inside 10 dollars |
 | The second spending cap may not count the calls the game makes | The game's own budget count is the stop that matters. The second cap is a backstop only |
 | The content check flags ordinary fight talk | Many runs would be held for review. Stage 1 measures it, and the category is ignored if it does |
@@ -444,11 +448,17 @@ Optional stages, in this order:
 
 ## 12. Left to the builder
 
-- The final action list and its exact format, and all numeric rules: health, gold, damage, dice targets, minimum difficulties, per-turn caps, per-call token ceilings, the starting kit.
-- The layout generator and room sizes.
+Left to the builder: content, and one implementation choice:
+
 - The contents of the hazard, item-effect, hand-written-room and curse catalogues.
 - Which CC0 tileset, and the palette, frame and font.
 - The canned waiting, failure and replacement lines, and the wording of the notice and the landing page.
-- Whether the browser withholds silence from the audio stream to save transcription cost.
-- The replay and spectator link formats, and the sign-in session mechanics.
 - Whether replays are cached, as long as a deleted or held replay stops being served at once.
+
+Decided in the ADRs:
+
+- The action list and its exact format: [ADR 0004](adr/0004-proposal-shape-setup-then-check.md) and [ADR 0017](adr/0017-turn-resolution-order.md). All numeric rules, from health and gold to per-call token ceilings and the starting kit: [ADR 0018](adr/0018-rule-numbers-are-named-starting-values.md).
+- The layout generator and room sizes: [ADR 0016](adr/0016-code-generates-layout-model-generates-content.md), [ADR 0018](adr/0018-rule-numbers-are-named-starting-values.md) and [ADR 0021](adr/0021-seeds-and-randomness.md).
+- Whether the browser withholds silence from the audio stream: no. Flux needs the silence after a sentence to confirm its end ([ADR 0009](adr/0009-voice-through-a-custom-flux-transcriber.md)).
+- The replay and spectator link formats: [ADR 0025](adr/0025-run-identifiers-routes-and-object-naming.md). The sign-in session mechanics: [ADR 0024](adr/0024-sign-in-session-and-connection-authorisation.md).
+- The event log, the replay document, pinning and the demo: [ADR 0011](adr/0011-event-log-in-the-actor-replays-in-r2.md).
