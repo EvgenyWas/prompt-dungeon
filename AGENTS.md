@@ -34,6 +34,7 @@ No change may break these. If a task seems to require it, stop and ask the owner
 
 - Make the smallest change that does the job, kept to what was asked. New abstractions, options and features need a request behind them.
 - Check for an existing helper before writing one, and for a platform or standard-library feature before adding a dependency.
+- `es-toolkit` is installed. Prefer it where it is clearly easier to read or faster than the hand-written or built-in version (`clamp` over nested `Math.min` and `Math.max`). Import functions by name and skip it when the built-in is as clear or the bundle cost outweighs the gain. Its random helpers are refused by lint ([0029](docs/adr/0029-es-toolkit-for-general-utilities.md)).
 - Duplication is cheaper than the wrong abstraction: extract on the third copy, not the second.
 - Keep logic pure where it can be: validation, rules, dice, pathfinding and layout take plain data and return plain data, so they test without a runtime. IO edges (Durable Objects, Workers AI, D1, R2) stay thin.
 - Dice and layout take an explicit seed, so a run is reproducible and a test is deterministic.
