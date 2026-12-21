@@ -50,7 +50,11 @@ const NestedProposal = v.strictObject({
 	),
 });
 
-export const Proposal = v.union([PlainProposal, NestedProposal]);
+export const Proposal = v.pipe(
+	v.unknown(),
+	v.check((input) => !Array.isArray(input)),
+	v.union([PlainProposal, NestedProposal]),
+);
 export type Proposal = v.InferOutput<typeof Proposal>;
 
 export const FlatProposal = v.strictObject({

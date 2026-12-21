@@ -220,20 +220,13 @@ describe("strict shape", () => {
 	test.each([
 		{ name: "null", input: null },
 		{ name: "a string", input: "x" },
+		{ name: "a number", input: 42 },
+		{ name: "an empty array", input: [] },
+		{ name: "a non-empty array", input: [1] },
 		{ name: "an object for actions", input: { actions: {} } },
 		{ name: "a string for actions", input: { actions: "move_to" } },
 	])("rejects $name as the wrong container", ({ input }) => {
 		expect(accepted(input)).toBe(false);
-	});
-
-	test("parses an empty array as an empty proposal, because valibot's object check lets arrays through", () => {
-		const result = v.safeParse(Proposal, []);
-		assert(result.success);
-		expect(result.output).toEqual({});
-	});
-
-	test("rejects a non-empty array on its unknown key", () => {
-		expect(accepted([1])).toBe(false);
 	});
 
 	test.each([{ setup: undefined }, { check: undefined }])(
