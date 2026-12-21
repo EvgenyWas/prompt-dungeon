@@ -48,16 +48,37 @@
 								"patterns": [
 									{
 										"group": [
-											"*",
-											"**",
-											"!es-toolkit",
-											"!es-toolkit/**",
-											"!valibot",
-											"!#contract/**",
-											"!./**",
+											"#config",
+											"#rules/**",
+											"#server/**",
+											"#app/**",
+											"**/..",
 											"**/../**"
 										],
-										"message": "src/contract/ imports only the schema library, es-toolkit and its own files through #contract/."
+										"message": "src/contract/ reaches only its own files through #contract/."
+									},
+									{
+										"group": [
+											"react",
+											"react/**",
+											"react-dom",
+											"react-dom/**",
+											"agents/client",
+											"agents/react",
+											"agents/voice/client",
+											"agents/voice/react"
+										],
+										"message": "Browser-only package: React and the agents client modules belong in src/app/ (ADR 0030)."
+									},
+									{
+										"group": [
+											"agents",
+											"agents/**",
+											"cloudflare:*",
+											"node:*",
+											"node:*/**"
+										],
+										"message": "Worker-only package: agents server modules, cloudflare:* and node:* belong in src/server/ (ADR 0030)."
 									},
 									{
 										"group": ["es-toolkit", "es-toolkit/**"],
@@ -88,13 +109,37 @@
 								"patterns": [
 									{
 										"group": [
-											"*",
-											"**",
-											"!es-toolkit",
-											"!es-toolkit/**",
+											"#contract/**",
+											"#rules/**",
+											"#server/**",
+											"#app/**",
+											"**/..",
 											"**/../**"
 										],
-										"message": "src/config.ts imports only es-toolkit."
+										"message": "src/config.ts imports no other folder of the repo."
+									},
+									{
+										"group": [
+											"react",
+											"react/**",
+											"react-dom",
+											"react-dom/**",
+											"agents/client",
+											"agents/react",
+											"agents/voice/client",
+											"agents/voice/react"
+										],
+										"message": "Browser-only package: React and the agents client modules belong in src/app/ (ADR 0030)."
+									},
+									{
+										"group": [
+											"agents",
+											"agents/**",
+											"cloudflare:*",
+											"node:*",
+											"node:*/**"
+										],
+										"message": "Worker-only package: agents server modules, cloudflare:* and node:* belong in src/server/ (ADR 0030)."
 									},
 									{
 										"group": ["es-toolkit", "es-toolkit/**"],
@@ -124,18 +169,31 @@
 							"options": {
 								"patterns": [
 									{
+										"group": ["#server/**", "#app/**", "**/..", "**/../**"],
+										"message": "src/rules/ reaches only #contract/, #config and its own files."
+									},
+									{
 										"group": [
-											"*",
-											"**",
-											"!es-toolkit",
-											"!es-toolkit/**",
-											"!#contract/**",
-											"!#config",
-											"!#rules/**",
-											"!./**",
-											"**/../**"
+											"react",
+											"react/**",
+											"react-dom",
+											"react-dom/**",
+											"agents/client",
+											"agents/react",
+											"agents/voice/client",
+											"agents/voice/react"
 										],
-										"message": "src/rules/ imports only #contract/, #config, es-toolkit and its own files."
+										"message": "Browser-only package: React and the agents client modules belong in src/app/ (ADR 0030)."
+									},
+									{
+										"group": [
+											"agents",
+											"agents/**",
+											"cloudflare:*",
+											"node:*",
+											"node:*/**"
+										],
+										"message": "Worker-only package: agents server modules, cloudflare:* and node:* belong in src/server/ (ADR 0030)."
 									},
 									{
 										"group": ["es-toolkit", "es-toolkit/**"],
@@ -166,27 +224,28 @@
 								"patterns": [
 									{
 										"group": [
-											"*",
-											"**",
-											"!es-toolkit",
-											"!es-toolkit/**",
-											"!#contract/**",
-											"!#config",
+											"#server/**",
+											"#rules/**",
 											"!#rules/layout.ts",
 											"!#rules/place.ts",
-											"!#app/**",
-											"!react",
-											"!react/**",
-											"!react-dom",
-											"!react-dom/**",
+											"**/..",
+											"**/../**"
+										],
+										"message": "src/app/ reaches #contract/, #config, the layout generator and placer, and its own files."
+									},
+									{
+										"group": [
+											"agents",
+											"agents/**",
+											"cloudflare:*",
+											"node:*",
+											"node:*/**",
 											"!agents/client",
 											"!agents/react",
 											"!agents/voice/client",
-											"!agents/voice/react",
-											"!./**",
-											"**/../**"
+											"!agents/voice/react"
 										],
-										"message": "src/app/ imports #contract/, #config, the layout generator and placer, agents client modules, React, es-toolkit and its own files."
+										"message": "Worker-only package: agents server modules, cloudflare:* and node:* belong in src/server/ (ADR 0030)."
 									},
 									{
 										"group": ["es-toolkit", "es-toolkit/**"],
@@ -216,31 +275,21 @@
 							"options": {
 								"patterns": [
 									{
+										"group": ["#app/**", "**/..", "**/../**"],
+										"message": "src/server/ reaches #contract/, #config, #rules/ and its own files."
+									},
+									{
 										"group": [
-											"*",
-											"**",
-											"!#contract/**",
-											"!#config",
-											"!#rules/**",
-											"!#server/**",
-											"!es-toolkit",
-											"!es-toolkit/**",
-											"!valibot",
-											"!@valibot/to-json-schema",
-											"!agents",
-											"!agents/**",
-											"!cloudflare:*",
-											"!node:*",
-											"!node:*/**",
-											"!./**",
+											"react",
+											"react/**",
+											"react-dom",
+											"react-dom/**",
 											"agents/client",
 											"agents/react",
 											"agents/voice/client",
-											"agents/voice/react",
-											"**/..",
-											"**/../**"
+											"agents/voice/react"
 										],
-										"message": "src/server/ imports #contract/, #config, #rules/, #server/, schema libraries, es-toolkit, agents server modules, platform modules and its own files."
+										"message": "Browser-only package: React and the agents client modules belong in src/app/ (ADR 0030)."
 									},
 									{
 										"group": ["es-toolkit", "es-toolkit/**"],
