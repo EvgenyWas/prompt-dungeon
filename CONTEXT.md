@@ -31,6 +31,8 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Tentative intent**: the withdrawable instant feedback shown on Flux's early "probably finished" event, only when **two-step feedback** is on (ADR 0007).
 - **Early start**: starting the proposal call on the early "probably finished" event and discarding it if the player keeps talking. Off unless stage 1 demands it (ADR 0007).
 - **Microphone clock**: the seconds of audio the session actor has received on the voice socket in a run, counted by the server (ADR 0009).
+- **Heard delay**: the confirmed end-of-turn delay of one spoken sentence, worked out by the session actor from the audio and shown in the inspector as `heardMs` (ADR 0009).
+- **Synced state**: the validated board the session actor syncs to every browser of a run, spectators included; `ReplayBoard` is it without the layout tiles (ADRs 0008, 0011).
 
 ## The contract
 
@@ -66,10 +68,11 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Entry tile**: the floor tile where the player is placed on arriving in a room. Never holds a hazard, a creature or an item (ADR 0016).
 - **Reserved exit tile**: the one floor tile next to the exit. Movement to the exit ends there, nothing is placed on it, and a creature may not stop on it (ADRs 0006, 0016).
 - **Room manifest**: the room content the model returns in a fixed JSON shape: theme, intro line, creatures, items, hazard and exit obstacle (ADR 0016).
+- **Manifest key**: the string a room manifest uses to name one of its own creatures or items, so an item can name its holder and the obstacle its guard or key. Replaced by identifiers at placement and never seen in a proposal (ADRs 0004, 0016).
 - **Fallback room**: a hand-written manifest from a small pool. Room 1 of every run is one; a later room uses one when its generated manifest is late, invalid or blocked, or when the call ceiling leaves no room for the call (ADR 0016).
 - **Exit obstacle**: a **guard** (a creature that must be defeated, bribed, befriended or lured away) or a **lock** (an item that is the **key**).
 - **Final guardian**: the guard of the final room's exit.
-- **Catalogue**: a fixed list the model picks from by identifier: sprites, hazards, item effects, curses.
+- **Catalogue**: a fixed list the model picks from by identifier: creature sprites, item sprites, hazards, item effects, visual effects, curses. Catalogues only grow, since replays hold their identifiers. The identifier lists are plain data in the shared contract module; what each identifier does is rule code (ADRs 0019, 0020).
 
 ## Model calls
 

@@ -40,6 +40,7 @@ From the first implementation commit, the config module is the only home of the 
 | `CREATURES_PER_ROOM`, `ITEMS_PER_ROOM` | 1-3 | Fixed by PRD 7.1 |
 | `NAME_MAX_CHARS` | 24, estimate | Fits a name tag on a 12-tile board |
 | `INTRO_MAX_CHARS` | 240, estimate | One or two sentences (PRD 5.5) |
+| `PERSONALITY_MAX_CHARS` | 120, estimate | One line of personality, bounded because it goes into every proposal prompt |
 | `MIN_ENTRY_EXIT_DISTANCE` (Manhattan) | 6, estimate | A path worth walking |
 
 ## Calls and clocks
@@ -68,13 +69,16 @@ The ADR that uses each value is in brackets.
 | `EARLY_START` [0007] | off | Turned on only by the stage 1 decision rule of ADR 0007 |
 | `HISTORY_TURNS_ON_CONNECT` [0023] | 20, estimate | A third of a full run; the replay holds the rest |
 | `CLIENT_GRACE` [0023] | 2 s, estimate | Covers the trip to the browser before it gives up on a message |
+| `RECONNECT_ATTEMPTS` [0023] | 5, estimate | Retries with a doubling delay when the run is live but its socket will not open; then the browser offers a manual retry |
 | Flux `eager_eot_threshold` / `eot_threshold` [0009] | 0.5 / 0.7 | ADR 0009 starting values |
 | Call 1 speed bar / call 2 first token [0014] | 2.0 s median and 4.0 s p95 / 1.5 s median, estimates | Keeps the first step under 3 s |
 | `RESERVATION_GATE` [0012] | 0.30 US dollars a run, estimate | At least about 33 runs a month |
 | `EXPIRY_REPORT_DEADLINE` [0012] | 10 s, estimate | An actor that does not answer by then is settled in full |
 | `PRICES` [0012] | The list prices of the models in use, per million tokens in / out, and the Flux price per audio minute, as in the research note | Copied from the Workers AI pricing page; a price change is a config change |
 | `PROMPT_CHARS_PER_TOKEN` [0022] | 3, estimate | English text and JSON average more characters per token than this, so a prompt within it stays under its input ceiling |
-| Run caps [PRD 8.3] | 60 turns, 200 calls, 10 min audio, 20 min, 2 runs a day, 20 spectators, 200 characters, 60 s silence, 1 / 10 US dollars | Fixed by PRD 8.3 |
+| Run caps [PRD 8.3] | 60 turns, 200 calls, 10 min audio, 20 min, 2 runs a day, 20 spectators, 60 s silence, 1 / 10 US dollars | Fixed by PRD 8.3 |
+| `LINE_MAX_CHARS` [0009, 0023] | 200 Unicode code points | Fixed by PRD 8.3, the typed line length; a spoken sentence is cut to it |
+| `SILENCE_THRESHOLD` [0009] | 0.04, the root mean square of a frame's samples scaled to -1..1 | The default `silenceThreshold` of the SDK's `VoiceClient` (`agents` 0.37.1); below it a frame counts as silence for the auto-pause and the heard delay |
 | `NEVER_CONNECTED` | 2 min | Fixed by PRD 5.4 |
 | `REPLAY_RETENTION_DAYS` | 90 | Fixed by PRD 8.2 |
 | `SESSION_MAX_AGE` [0024] | 30 days | A player signs in about once a month; a stolen cookie expires within that |

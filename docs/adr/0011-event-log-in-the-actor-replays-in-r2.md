@@ -28,6 +28,7 @@ CREATE TABLE run (                 -- exactly one row, written at initialisation
   counted_turns   INTEGER NOT NULL,
   calls_made      INTEGER NOT NULL,
   calls_booked    INTEGER NOT NULL,
+  checks_made     INTEGER NOT NULL,       -- content checks started, restarts included (0008)
   mic_seconds     REAL    NOT NULL,
   cost_micros     INTEGER NOT NULL,
   cheat_attempts  INTEGER NOT NULL,       -- no_source rejections (0017)
@@ -40,14 +41,14 @@ CREATE TABLE rooms (
   depth           INTEGER PRIMARY KEY,    -- 1 to ROOMS_PER_RUN
   seed            TEXT    NOT NULL,       -- the room seed, 16 hex digits (0021)
   manifest        TEXT    NOT NULL,       -- JSON room manifest that passed validation and its check, or a hand-written one
-  fallback_reason TEXT    CHECK (fallback_reason IN ('first_room', 'late', 'invalid', 'blocked', 'no_calls')),  -- NULL: generated
+  fallback_reason TEXT    CHECK (fallback_reason IN ('first_room', 'late', 'invalid', 'blocked', 'no_calls')),  -- as in 0016; NULL: generated
   entered_at      INTEGER,                -- NULL until the player arrives
   start_board     TEXT                    -- JSON ReplayBoard on arrival
 );
 
 CREATE TABLE turns (
   turn_id         INTEGER PRIMARY KEY,    -- the turnId of 0023
-  depth           INTEGER NOT NULL REFERENCES rooms (depth),
+  depth           INTEGER NOT NULL REFERENCES rooms (depth),  -- the room the turn started in
   draw_start      INTEGER NOT NULL,       -- the draw counter when the turn started (0021)
   record          TEXT    NOT NULL,       -- JSON TurnRecord (0023), with the sentence in its text
   board           TEXT    NOT NULL,       -- JSON ReplayBoard after the turn
@@ -80,7 +81,7 @@ CREATE TABLE empty_turns (            -- count and timings only (PRD 5.3)
 - **A turn:** its `turns` row at its commit ([0017](0017-turn-resolution-order.md) step 15), at its shrug or when it is abandoned, with `check_status` `pending`, together with the counters and `cheat_attempts` in `run`. A queued sentence that is replaced or dropped is never written.
 - **A narration:** its row once when it ends, as complete, closed or canned; a shrug's canned line is written with the turn. Chunks in flight live in memory only.
 - **An empty proposal:** one `empty_turns` row, and nothing else.
-- **A content check:** sets `check_status` and `checked_at`. On a block, the same transaction overwrites the turn's `record` with its redacted form and the narration's `text` with the replacement canned line, exactly as `ReleasedTurn` is redacted ([0023](0023-session-wire-messages-and-rejoin-history.md)), and sets `held` in `run`. The unredacted text exists nowhere afterwards, so blocked text never reaches the archive, a replay or a spectator.
+- **A content check:** sets `check_status` and `checked_at`. On a block, the same transaction overwrites the turn's `record` with its redacted form and the narration's `text` with the replacement canned line, exactly as `ReleasedTurn` is redacted ([0023](0023-session-wire-messages-and-rejoin-history.md)), and sets `held` in `run`; after the transaction the actor writes `held` to its run row, as at an owner hold ([0026](0026-d1-schema-and-run-registry.md)). The unredacted text exists nowhere afterwards, so blocked text never reaches the archive, a replay or a spectator.
 - **A blocked manifest** is never written; its room is stored as a fallback with `fallback_reason` `blocked`.
 
 Audio is never written.
@@ -92,14 +93,14 @@ Audio is never written.
 - `replayVersion: 1`, the version of this document (below), and `schemaVersion: number`, the contract's schema version when the run was played ([0020](0020-one-schema-for-the-contract.md)).
 - `run: { runId: string, createdAt: number, endedAt: number, outcome, cause }`, with `outcome` and `cause` as in `game.run_ended` ([0023](0023-session-wire-messages-and-rejoin-history.md)).
 - `rooms: { depth: number, seed: string, manifest: RoomManifest, fallback: boolean, fallbackReason: "first_room" | "late" | "invalid" | "blocked" | "no_calls" | null, start: ReplayBoard }[]`, one per room entered, by depth.
-- `turns: { depth: number, turn: ReleasedTurn, board: ReplayBoard }[]`, every stored turn in `turnId` order, in the released form of [0023](0023-session-wire-messages-and-rejoin-history.md), redacted where blocked.
+- `turns: { depth: number, turn: ReleasedTurn, board: ReplayBoard }[]`, every stored turn in `turnId` order, in the released form of [0023](0023-session-wire-messages-and-rejoin-history.md), redacted where blocked. `depth` is the room the turn started in, so its paths refer to that room; `board` is the board after the turn, in the next room when the turn's `outcome` is `exit_opened`, and the viewer changes room there. The viewer plays turns at a fixed pace; each record's `lockedAt` is for display only.
 - `stats: { turns: number, gold: number, cheatAttempts: number }`, as in `game.run_ended`: counted turns, the player's gold at the end, and `no_source` rejections ([0017](0017-turn-resolution-order.md)).
 
 It holds no player identifier, login or avatar, no audio, no run seed and no draw counter. Empty proposals and dropped sentences are not in it.
 
 **Tiles are regenerated, not stored.** The viewer draws each room's layout tiles from its room seed and manifest with the shared layout generator and placer, which depend on nothing else ([0016](0016-code-generates-layout-model-generates-content.md), [0021](0021-seeds-and-randomness.md)), and everything on the tiles from each `ReplayBoard`.
 
-**Replay version.** `replayVersion` changes when the document's shape changes, including a schema version change that alters `TurnRecord`, `ReleasedTurn`, the manifest or the synced state, and when the layout generator or the placer would give different tiles for a stored room seed and manifest. Stored replays are never rewritten. The viewer reads every version ever written: a shape change ships a pure upgrade function from the previous version, applied in sequence on load, and a generator change keeps the previous generator and placer unchanged, picked by version. A unit test loads a committed fixture replay of every version.
+**Replay version.** `replayVersion` changes when the document's shape changes, including a schema version change that alters `TurnRecord`, `ReleasedTurn`, the manifest or the synced state, and when the layout generator or the placer would give different tiles for a stored room seed and manifest. Catalogues only grow: an identifier in the sprite, hazard, item-effect or visual-effect catalogue is never removed or renamed once a replay may hold it, and removing or renaming one is a replay version change with an upgrade function. Stored replays are never rewritten. The viewer reads every version ever written: a shape change ships a pure upgrade function from the previous version, applied in sequence on load, and a generator change keeps the previous generator and placer unchanged, picked by version. A unit test loads a committed fixture replay of every version.
 
 **The steps.** Once the run has ended ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)) the actor:
 
@@ -110,7 +111,7 @@ It holds no player identifier, login or avatar, no audio, no run seed and no dra
 5. updates its run row ([0026](0026-d1-schema-and-run-registry.md)): `status` `archived`, `archived_at`, `replay_key`, `stats` and `held`;
 6. closes every socket with `4410`, cancels its schedules, deletes all its storage, and writes one key, `archived`, which is all it keeps.
 
-A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DELAY` ([0018](0018-rule-numbers-are-named-starting-values.md)) runs it again from step 2, without limit. Every step is idempotent: settling keeps the larger cost, the R2 write overwrites the same key, and the row update sets the same values. Settlement comes before the delete, because the budget object releases a reservation whose actor holds no run, which would drop the run's cost. Until step 5 succeeds the run row says `ended`, and the actor goes on serving the end screen.
+A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DELAY` ([0018](0018-rule-numbers-are-named-starting-values.md)) runs it again from step 2, without limit. Every step is idempotent: settling keeps the larger cost, the R2 write overwrites the same key, and the row update sets the same values. Settlement comes before the delete, because the budget object releases a reservation whose actor holds no run, which would drop the run's cost. Until step 5 succeeds the run row says `ended`, and the actor goes on serving the end screen. An ended actor that finds no run row, because a crash left it with storage but no row ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), settles, skips the archive and wipes itself as a deletion does. An actor that restarts mid-run first repairs its log as [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md) says, so the wait of step 1 always ends.
 
 ## Serving and retention
 
@@ -126,12 +127,12 @@ A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DEL
 
 `GET /api/demo` serves the replay of the row with `demo` 1 under the visibility rule above, and never a held run, whoever asks. When the demo run is unpinned, held or deleted, there is no demo: the route answers `404` and the landing page shows none until the owner marks another.
 
-**Holding.** A hold or release of a live run goes through its actor, which sets `held`, writes its run row, and on a hold closes every spectator socket with `4451` and refuses new ones, the owner's included ([0023](0023-session-wire-messages-and-rejoin-history.md)); the player keeps playing. The owner reviews the run once it is archived, or ends it. On an archived run the Worker sets `held` on the row, and the replay stops being served to the public at once. A hold also sets `demo` 0 in the same update, so a later release does not bring the demo back; the owner marks one again.
+**Holding.** A hold or release of a run not yet archived goes through its actor (`setHeld`, [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), which sets `held`, writes its run row, and on a hold closes every spectator socket with `4451` and refuses new ones, the owner's included ([0023](0023-session-wire-messages-and-rejoin-history.md)); the player keeps playing. The owner reviews the run once it is archived, or ends it. On an archived run the Worker sets `held` on the row, and the replay stops being served to the public at once. A hold also sets `demo` 0 in the same update, so a later release does not bring the demo back; the owner marks one again.
 
 **Deleting**, by the owner or the run's player:
 
 - **An archived run:** the Worker deletes `replays/<runId>.json` and `pinned/<runId>.json` in one R2 call, then the row. If the R2 call fails, the route answers `503` `delete_failed` and the row stays, so it can be tried again. A deleted demo leaves no demo.
-- **A run not yet archived:** the Worker asks its actor, which ends the run with cause `deleted` if it is still live, stops the archive, deletes `replays/<runId>.json` in case step 4 already ran, deletes its run row, closes every socket with `4404`, settles its cost and then deletes all its storage, keeping no marker ([0025](0025-run-identifiers-routes-and-object-naming.md)). So the archive cannot recreate a replay after the deletion. A failed settle is retried by schedule before the storage goes. If the actor cannot be reached, the route answers `503` `delete_failed`; trying again is safe.
+- **A run not yet archived:** the Worker asks its actor (`deleteRun()`, [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), which, if the run is still live, ends it as a timeout with cause `deleted` and sends `game.run_ended`, stops the archive, deletes `replays/<runId>.json` in case step 4 already ran, deletes its run row, closes every socket with `4404`, settles its cost and then deletes all its storage, keeping no marker ([0025](0025-run-identifiers-routes-and-object-naming.md)). So the archive cannot recreate a replay after the deletion. A failed settle is retried by schedule before the storage goes. If the actor cannot be reached, the route answers `503` `delete_failed`; trying again is safe.
 
 Any cache in front of R2 must not outlive a deletion or a hold.
 

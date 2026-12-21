@@ -257,7 +257,7 @@ The rule behind every turn: the model proposes, the server decides.
 
 A typed line enters at step 3.
 
-An action that breaks a rule is rejected and recorded with its reason. When the turn has a check, a rejected action before the roll stops the rest of the turn, with no roll; when it has none, each action stands alone ([ADR 0017](adr/0017-turn-resolution-order.md)). Within the outcome of a roll, each action stands alone and the valid ones still apply. One turn can only change so much: there is a maximum number of actions, a cap on how much health and gold the model can grant or take, and at most one room transition.
+An action that breaks a rule is rejected and recorded with its reason. When the turn has a check, a rejected action before the roll stops the rest of the turn, with no roll; when it has none, each action stands alone ([ADR 0017](adr/0017-turn-resolution-order.md)). Within the outcome of a roll, each action stands alone and the valid ones still apply. One turn can only change so much: there is a maximum number of actions, caps on the gold the player gains, on healing and on damage to each creature, and at most one room transition ([ADR 0017](adr/0017-turn-resolution-order.md)). Nothing caps the gold the player gives away.
 
 ### 6.2 The turn clock
 
@@ -388,7 +388,7 @@ The budget is 10 US dollars a month of model and transcription usage, with a str
 - **A day is a UTC day.** This holds for the runs per player and for the site-wide daily cap.
 - **A started run is a used run.** A run counts against the player's two a day from the moment it starts. Ending or deleting it never gives it back.
 - **On strike.** When a site-wide cap is reached, or the budget left cannot cover one more run, the Dungeon Master is "on strike" and no new run can start. The demo and replays keep working, since they use no model.
-- **Cost shape (estimate).** A 60-turn voice run costs about 12 to 21 US cents depending on the model, which is roughly 50 to 85 runs a month on this budget.
+- **Cost shape (estimate).** A 60-turn voice run costs about 11 to 26 US cents depending on the model, which is roughly 40 to 90 runs a month on this budget ([stage-1-research.md](stage-1-research.md), section 3).
 
 ### 8.4 Content check
 

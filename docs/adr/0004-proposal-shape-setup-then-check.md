@@ -31,7 +31,7 @@ How a proposal is normalised, which actions need a roll, which may stand in `on_
 
 ## Identifiers and values
 
-- **Identifiers.** `player`, `exit`, `c<n>` for creatures and `i<n>` for items, assigned by the server when it places the room's content. Numbers start at 1 and have no leading zeros. `c<n>` is local to the room and numbered in placement order. `i<n>` comes from a run-wide counter and is unique in the run; the two starting-kit items are `i1` and `i2`. Identifier order is numeric. A manifest's own keys are local to the manifest and never appear in a proposal.
+- **Identifiers.** `player`, `exit`, `c<n>` for creatures and `i<n>` for items, assigned by the server when it places the room's content. Numbers start at 1 and have no leading zeros. `c<n>` is local to the room and numbered in placement order. `i<n>` comes from a run-wide counter and is unique in the run; the two starting-kit items are `i1` and `i2`. Identifier order is numeric. A manifest's own `key` values ([0016](0016-code-generates-layout-model-generates-content.md)) are local to the manifest, are replaced by these identifiers at placement, and never appear in a proposal.
 - **Display names** live only in the room manifest ([0016](0016-code-generates-layout-model-generates-content.md)).
 - **No free text.** No action carries a free-text field, so every string in a proposal is an identifier or an enum value.
 - **Loose values.** The schema keeps values loose: strings and integers, no bounds, no lists of names. Bounds live in rule code ([0005](0005-schema-strict-on-shape-loose-on-values.md)). The schema is defined once for server, browser and prompt ([0020](0020-one-schema-for-the-contract.md)).
@@ -53,7 +53,7 @@ How a proposal is normalised, which actions need a roll, which may stand in `on_
 | `set_disposition` | `entity` (id: creature), `disposition` (`hostile`/`neutral`/`friendly`) | The player is next to the creature |
 | `remove_entity` | `entity` (id: creature or board item) | Not the player, the exit or the key. A creature: the player is next to it, and what it holds is removed with it. An item: it is on the board, and the player is on or next to its tile |
 | `open_exit` | none | The player is next to the exit; the obstacle is cleared, as [0017](0017-turn-resolution-order.md) defines it (PRD 7.5) |
-| `effect` | `name` (id from the effect catalogue), `at` (id) | Cosmetic; changes no state |
+| `effect` | `name` (id from the effect catalogue), `at` (id: player, exit, creature or board item) | Cosmetic; changes no state. An `at` naming an inventory item or an item a creature holds is `invalid_value` |
 
 `apply_curse` and `lift_curse` are reserved for the curses stage (PRD 7.2). The reason code for each failed rule, and which rule is tested first, are in 0017. Failing a reach rule is `out_of_reach`.
 

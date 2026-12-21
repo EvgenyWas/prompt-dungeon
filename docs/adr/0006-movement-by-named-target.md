@@ -14,6 +14,7 @@ The server finds the path with a breadth-first search, allows up to the full roo
 
 ## Rules
 
+- **Coordinates.** A position is `[x, y]`, zero-based, with the origin at the top-left tile; `x` grows to the east and `y` to the south, so `north` is `y - 1`. A `path` lists the tiles entered, in order, without the start tile, and a `pathIndex` is an index into that list. The synced state ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)) and the turn record ([0023](0023-session-wire-messages-and-rejoin-history.md)) use this form.
 - **Adjacency** is orthogonal. "Within two tiles" means a Manhattan distance of at most 2.
 - **Blocking.** Walls, the exit tile, the player and every creature, defeated ones included, block movement. Items and hazards do not.
 - **End tiles.** For an item on the board, its own tile. For a creature or the player, any free tile next to it. For the exit, the reserved exit tile ([0016](0016-code-generates-layout-model-generates-content.md)). An item held by a creature counts as that creature.

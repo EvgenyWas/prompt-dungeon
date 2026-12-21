@@ -29,7 +29,7 @@ Plain values in `vars`, readable by anyone with access to the configuration. Non
 | Name | Holds |
 |---|---|
 | `AI_GATEWAY_ID` | The AI Gateway that every model and transcription call goes through |
-| `AI_CLIENT` | `workers-ai` to use the real Workers AI binding; any other value, or none, selects the fake clients of the test fixtures |
+| `AI_CLIENT` | `workers-ai` to use the real Workers AI binding; any other value, or none, selects the fake clients of `src/server/ai/fake.ts`, which play the scripts in `test/fixtures/` ([0019](0019-toolchain-language-and-repo-layout.md)) |
 | `PUBLIC_ORIGIN` | The site's origin, for the sign-in callback and the `Origin` check on WebSocket upgrades ([0024](0024-sign-in-session-and-connection-authorisation.md)) |
 | `GITHUB_CLIENT_ID` | The GitHub OAuth app's public client identifier |
 | `OWNER_GITHUB_ID` | The owner's numeric GitHub user identifier ([0024](0024-sign-in-session-and-connection-authorisation.md)) |

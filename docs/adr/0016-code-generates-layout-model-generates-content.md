@@ -18,6 +18,15 @@ One model call returns:
 - one hazard from a catalogue;
 - the exit obstacle: its kind, guard or lock, and the creature or item it refers to.
 
+**`RoomManifest`**, in the contract module, in TypeScript notation, every object strict:
+
+- `theme: string`, `intro: string`, `hazard: string`.
+- `creatures: { key: string, name: string, tag: string, sprite: string, disposition: "hostile" | "neutral" | "friendly", personality: string, tier: string, gold: number }[]`, where `tag` is the role tag, `tier` the health tier and `gold` an integer.
+- `items: { key: string, name: string, sprite: string, effect: string, holder?: string }[]`.
+- `obstacle: { kind: "guard" | "lock", ref: string }`.
+
+A `key` is a string local to the manifest and unique in it; `holder` and `ref` name a `key` of the same manifest. At placement each creature and item gets its identifier ([0004](0004-proposal-shape-setup-then-check.md)), and keys go no further. `sprite`, `effect`, `hazard` and `tier` are catalogue identifiers, checked by validation, not by the schema ([0020](0020-one-schema-for-the-contract.md)). The theme and the intro are free text.
+
 ## Rules
 
 Every named number is in [0018](0018-rule-numbers-are-named-starting-values.md); the seeds and the draws are in [0021](0021-seeds-and-randomness.md).
@@ -25,10 +34,11 @@ Every named number is in [0018](0018-rule-numbers-are-named-starting-values.md);
 - **Layout.** The room is `GRID_WIDTH` x `GRID_HEIGHT` tiles, generated from the room seed. It has one **entry tile**, a floor tile where the player is placed on arrival, and one exit. The exit is a wall tile whose only floor neighbour is the **reserved exit tile**. The Manhattan distance from the entry tile to the reserved exit tile is at least `MIN_ENTRY_EXIT_DISTANCE`. In the empty room every floor tile is reachable from the entry tile.
 - **Validation.** A manifest is checked against its schema ([0020](0020-one-schema-for-the-contract.md)) and then these rules; a manifest that breaks any of them fails validation.
   - `CREATURES_PER_ROOM` creatures and `ITEMS_PER_ROOM` items.
-  - Every name at most `NAME_MAX_CHARS` characters, and the intro line at most `INTRO_MAX_CHARS`.
+  - Every name, the theme and every role tag at most `NAME_MAX_CHARS` characters, every personality line at most `PERSONALITY_MAX_CHARS`, and the intro line at most `INTRO_MAX_CHARS`.
+  - Keys are unique in the manifest.
   - Each creature's gold within `CREATURE_GOLD_MIN..CREATURE_GOLD_MAX`.
-  - Sprites, the hazard, item effects and health tiers are picked by identifier from their catalogues.
-  - The obstacle refers to a creature or item in the same manifest. A guard's disposition is hostile. A lock's item has the effect kind `key`, and no other item does. An item's holder is a creature of the same manifest. The key has no holder: it is always placed on the board (PRD 7.5). The final room's obstacle is a guard.
+  - Sprites, the hazard, item effects and health tiers are picked by identifier from their catalogues. Creatures and items have separate sprite catalogues: a creature names a creature sprite and an item an item sprite, and an identifier from the other catalogue makes the manifest invalid.
+  - The obstacle's `ref` names a creature for a guard and an item for a lock. A guard's disposition is hostile. A lock's item has the effect kind `key`, and no other item does, so in a guard room no item has it. An item's holder is a creature of the same manifest. The key has no holder: it is always placed on the board (PRD 7.5). The final room's obstacle is a guard, and its tier is `FINAL_GUARDIAN_TIER`.
   - Fallback rooms are hand-written manifests and pass the same validator; a test runs it over the whole pool.
 - **Placement.** The server places the content in a fixed order, each on a tile drawn uniformly from the tiles legal at that moment with the room's stream: first the `HAZARD_TILES` hazard tiles, then the creatures in manifest order, then the board items in manifest order. Creature identifiers `c<n>` follow that order, and item identifiers continue the run's counter in it ([0004](0004-proposal-shape-setup-then-check.md)), so the same seed and manifest give the same room. A held item takes no tile: it goes to its creature's items, and takes its identifier after the board items, in manifest order.
   - The entry tile and the reserved exit tile never hold a hazard, a creature or an item. No two placed things share a tile.
@@ -37,7 +47,8 @@ Every named number is in [0018](0018-rule-numbers-are-named-starting-values.md);
   - If no legal tile remains for something, the layout is generated again from the next draws of the same stream, so the result still depends only on the room seed and the manifest.
 - **Room 1 is always a fallback room,** placed when the actor is initialised, so a run starts without waiting for a model ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
 - **Generated ahead.** Every later room's manifest is generated while the player is still in the room before it. This is required, not optional. Room 2's manifest call starts when the player's state socket first connects, and room `d + 1`'s when the player enters room `d`, up to `ROOMS_PER_RUN`. The call is made only if, with its `MANIFEST_RETRIES` retries, at least `CALLS_RESERVED_PER_TURN` of the run's calls would still be left after it ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)); otherwise that room is a fallback room, decided at that moment. A manifest is ready once it has passed validation and its content check. If it is not ready when the player crosses, a fallback manifest is used at once and a late answer is discarded. Deadlines and prompt inputs are in [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md).
-- **Fallback.** If a manifest still fails validation after `MANIFEST_RETRIES` retries, its text fails the content check, or the call was not made, the server uses a hand-written manifest from a small pool. The fallback for depth `d` is the uniform pick `below(k)` ([0021](0021-seeds-and-randomness.md)) among the `k` pool entries that are valid at that depth (for the final room, those whose obstacle is a guard), taken on the stream keyed by draw `d` of the fallback stream, whose own key is draw `ROOMS_PER_RUN + 1` of the run-seed stream. The same run seed therefore gives the same fallback rooms. Hand-written text needs no content check.
+- **Fallback.** If a manifest still fails validation after `MANIFEST_RETRIES` retries, its text fails the content check, or the call was not made, the server uses a hand-written manifest from a small pool. The fallback for depth `d` is the uniform pick `below(k)` ([0021](0021-seeds-and-randomness.md)) among the `k` pool entries that are valid at that depth (for the final room, those whose obstacle is a guard of `FINAL_GUARDIAN_TIER`), taken on the stream keyed by draw `d` of the fallback stream, whose own key is draw `ROOMS_PER_RUN + 1` of the run-seed stream. The same run seed therefore gives the same fallback rooms. Hand-written text needs no content check.
+- **Fallback reason.** Each room's row records why it is a fallback ([0011](0011-event-log-in-the-actor-replays-in-r2.md)): `first_room` for room 1; `no_calls` when the call was not made; `blocked` when the manifest's content check blocked it; `invalid` when the last attempt returned an answer that failed validation; and `late` for anything else that left no ready manifest at the crossing, passed deadlines and call errors included. A generated room has none.
 
 ## Considered options
 

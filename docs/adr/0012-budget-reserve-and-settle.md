@@ -52,7 +52,7 @@ The amount is fixed by the run's caps and the per-call ceilings of [0022](0022-e
 
 - `C_turn` is the larger of `C_proposal` and `C_narration`. Every call that is not a manifest is a proposal attempt, an early start or a narration.
 - `M = (1 + MANIFEST_RETRIES) x (ROOMS_PER_RUN - 1)` is the most manifest calls a run can make: room 1 is hand-written ([0016](0016-code-generates-layout-model-generates-content.md)). They are inside the `N`.
-- Content checks are at most `N`: each follows a model call of its own, a stored turn's proposal call or a room's manifest call ([0013](0013-content-check-after-the-turn.md)).
+- Content checks are at most `N`: each follows a model call of its own, a stored turn's proposal call or a room's manifest call ([0013](0013-content-check-after-the-turn.md)), and a check run again after a restart counts toward the same `N` ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
 - `P_flux` is the Flux price per audio minute, the higher of the listed and the opted-out price, for the 10 minutes of audio of PRD 8.3. The opted-out price is unconfirmed on 2026-12-21, so the listed price is used until stage 1 checks the bill ([0009](0009-voice-through-a-custom-flux-transcriber.md)).
 
 Prices are list prices, held in the config module as `PRICES` ([0018](0018-rule-numbers-are-named-starting-values.md)). `R` is computed when `reserve` runs and stored with the row.
