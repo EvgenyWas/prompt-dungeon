@@ -20,7 +20,7 @@ There are two environments: **production**, the one deployed Worker, and **local
 
 - Both Durable Object classes are declared in the `exports` field with `"storage": "sqlite"`, the declarative form Cloudflare recommends for new Workers, and bound under `durable_objects.bindings`. The legacy `migrations` field is not used; the two cannot be mixed.
 - Assets use `not_found_handling: "single-page-application"`. The Worker's own paths are listed in `run_worker_first`, so they never fall through to the app; the path list is in [0025](0025-run-identifiers-routes-and-object-naming.md).
-- AI Gateway has no binding. Every Workers AI call passes `{ gateway: { id: env.AI_GATEWAY_ID } }` ([0012](0012-budget-reserve-and-settle.md)).
+- AI Gateway has no binding. Every Workers AI call passes `{ gateway: { id: env.AI_GATEWAY_ID } }` and the header that keeps bodies out of the gateway log ([0012](0012-budget-reserve-and-settle.md)).
 
 ## Variables
 

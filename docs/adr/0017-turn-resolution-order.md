@@ -52,11 +52,13 @@ Each action is validated against the current state in one fixed order, and the f
 9. `over_cap`, then `over_damage_cap`.
 10. `obstacle_not_cleared`.
 
+**Cleared obstacle.** `open_exit` is tested against the current state. A guard is cleared when it is defeated or removed, is not hostile, or stands more than `GUARD_RADIUS` (Manhattan) from the exit tile. The exit tile is the wall tile itself (PRD 7.5), not the reserved exit tile next to it. A lock is cleared when the key is in the inventory.
+
 The reason-code table below follows the same order.
 
 ## Steps
 
-1. **Call and shape.** The proposal JSON is checked against the contract schema ([0005](0005-schema-strict-on-shape-loose-on-values.md)). Shape is: the top-level form (a proposal mixing `actions` with `setup` or `check` fails), every enum value (`type`, `direction`, `disposition`, `difficulty`), integer fields being integers, every required field of an action and of a check, and no unknown keys. Everything else is a value and goes to the rules. A shape failure retries the call once with the error fed back, if at least `RETRY_MIN_REMAINING` of `TURN_RESOLVE_LIMIT` is left ([0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md)). A second failure, or reaching `TURN_RESOLVE_LIMIT`, is a shrug: nothing changes, no world rule runs, the turn is not counted, the server picks the canned line, and the sentence is logged as a failed turn (PRD 6.3).
+1. **Call and shape.** The proposal JSON is checked against the contract schema ([0005](0005-schema-strict-on-shape-loose-on-values.md)). Shape is: the top-level form (a proposal mixing `actions` with `setup` or `check` fails), every enum value (`type`, `direction`, `disposition`, `difficulty`), integer fields being integers, every required field of an action and of a check, and no unknown keys. Everything else is a value and goes to the rules. A shape failure, a passed attempt deadline or a call error retries the call once, with the error fed back after a shape failure, if at least `RETRY_MIN_REMAINING` of `TURN_RESOLVE_LIMIT` is left; the deadlines are in [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md). A second failure, or reaching `TURN_RESOLVE_LIMIT`, is a shrug: nothing changes, no world rule runs, the turn is not counted, the server picks the canned line, and the sentence is logged as a failed turn (PRD 6.3).
 2. **Normalise** into `setup: Action[]` plus `check: { difficulty, mood, on_success, on_failure } | null`. Nothing is ever inserted; actions only move.
    - **Plain** `{ actions }`. If no action is roll-needing, `setup` holds all of them, `check` is null, and each action stands alone: a rejected one does not stop the next. Otherwise the actions before the first roll-needing one are `setup`, and it and everything after it become `on_success` of a **server-added check** with an empty `on_failure`.
    - **Nested** `{ setup?, check? }`. The first roll-needing action in `setup`, and every later setup action, move in order to the front of `on_success`. If there was no `check`, a server-added check is created as for plain. The model's difficulty, mood and `on_failure` are kept.
@@ -71,7 +73,7 @@ The reason-code table below follows the same order.
    - **Movement** follows the server's path tile by tile, and each hazard tile entered costs `HAZARD_DAMAGE` once per entry ([0006](0006-movement-by-named-target.md)).
    - **Item use** applies the item's fixed effect at once, and the item is used up (PRD 7.4). Healing above `PLAYER_MAX_HP` is clamped to it as part of applying the item.
    - **Loss check after every step.** After each action, hazard tile and server effect, if the player's health is 0: movement stops on that tile, remaining actions are `rejected: run_lost`, there is no roll and no world rule, and the run ends as a loss.
-7. **Pre-roll test.** If there is a check, `on_success` is resolved on a copy of the post-setup state, with no dice drawn, each action standing alone. If no action in it would be applied, there is no roll and no failure cost (PRD 7.2: the server checks whether the action is possible before it rolls). Each `on_success` action is then rejected with the reason the test found for it, so a cheat inside a check still gets `no_source` and a lone `open_exit` with the obstacle in place gets `obstacle_not_cleared`; the `on_failure` actions are `rejected: check_not_possible`. Gating is not decided here.
+7. **Pre-roll test.** If there is a check, `on_success` is resolved on a copy of the post-setup state, with no dice drawn, each action standing alone. If no action in it would be applied, there is no roll and no failure cost (PRD 7.2: the server checks whether the action is possible before it rolls). Each `on_success` action is then rejected with the reason the test found for it, so a cheat inside a check still gets `no_source` and a lone `open_exit` with the obstacle not cleared gets `obstacle_not_cleared`; the `on_failure` actions are `rejected: check_not_possible`. Gating is not decided here.
 8. **Roll.** One d20 is drawn from the run's dice stream ([0021](0021-seeds-and-randomness.md)). The record keeps the raw d20, target, difficulty, mood, any clamp or raise, and whether the check was server-added.
 9. **Branch.** The loss check runs after every step.
    - **Success.** `on_success` actions are validated and applied in order. Each stands alone: a rejected one does not stop the next. `on_failure` actions are `rejected: branch_not_taken`.
@@ -112,7 +114,7 @@ An action that was never evaluated, after an earlier step was rejected or in the
 | `inventory_full` | evaluated | no free slot | no |
 | `over_cap` | evaluated | the player's gold gain or healing would cross its per-turn cap | no |
 | `over_damage_cap` | evaluated | damage to one creature would cross its per-turn cap | no |
-| `obstacle_not_cleared` | evaluated | `open_exit` while the guard or lock is in place | no |
+| `obstacle_not_cleared` | evaluated | `open_exit` while the obstacle is not cleared (above) | no |
 | `earlier_step_rejected` | not evaluated | after the first rejected setup action, when a check follows | no |
 | `check_not_possible` | not evaluated | an `on_failure` action of a check that was not rolled: the pre-roll test found nothing possible, or `on_success` was empty | no |
 | `branch_not_taken` | not evaluated | the other branch of the roll, or `on_success` when the failure cost ended the run | no |
@@ -125,7 +127,7 @@ The "cheat attempts rejected" statistic (PRD 5.4) counts `no_source` rejections,
 
 Values come from [0018](0018-rule-numbers-are-named-starting-values.md). Examples with a gated roll state the room minimum. Health is shown as a change from full health `H`.
 
-**Example 1, the goblin.** The room's minimum is medium (target 11). The hostile goblin `c1` guards the exit, within `GUARD_RADIUS` and next to the reserved exit tile, and holds 8 gold. A hazard lies on the shortest path to the reserved tile. The model returns, with no check:
+**Example 1, the goblin.** The room's minimum is medium (target 11). The hostile goblin `c1` guards the exit. It stands next to the reserved exit tile, so two tiles from the exit tile and within `GUARD_RADIUS`, and holds 8 gold. A hazard lies on the shortest path to the reserved tile. The model returns, with no check:
 
 ```json
 { "actions": [
@@ -141,7 +143,7 @@ Values come from [0018](0018-rule-numbers-are-named-starting-values.md). Example
 | 2 | First roll-needing: `change_gold` from a creature. `setup` = [`move_to`]; server-added check with `on_success` = [`change_gold`, `open_exit`] and `on_failure` = []; medium, mood 0 | H |
 | 3-5 | Within the size cap; gated because `open_exit` is in `on_success`; not empty; effective target 11 | H |
 | 6 | `move_to` applied; the walk enters the hazard tile once and ends on the reserved exit tile, next to `c1` | H - 1 |
-| 7 | Pre-roll test on a copy: `change_gold` would apply (`c1` holds 8, the player is next to it, within the cap); `open_exit` would not (the guard is in place). Something is possible, so the roll goes ahead | H - 1 |
+| 7 | Pre-roll test on a copy: `change_gold` would apply (`c1` holds 8, the player is next to it, within the cap); `open_exit` would not (the guard is hostile and within `GUARD_RADIUS` of the exit tile, so not cleared). Something is possible, so the roll goes ahead | H - 1 |
 | 8 | d20 = 7, below 11: failure | H - 1 |
 | 9 | Gated: `FAILED_GATED_CHECK_COST`; the loss check passes; `on_failure` is empty; `change_gold` and `open_exit` are `rejected: branch_not_taken` | H - 3 |
 | 13 | Counted turn, exit shut: `c1` is hostile and adjacent, and attacks | H - 4 |
@@ -190,5 +192,5 @@ The player walked and took the hazard once, no gold was taken, the exit is still
 ## Consequences
 
 - The bake-off writes its expected outcomes against this order and [0004](0004-proposal-shape-setup-then-check.md).
-- Steps 2 to 15 are pure: they take the state, the proposal, the room's depth and the dice stream, and return the new state, the outcome and the record, so every example here is a unit test.
+- Steps 2 to 14 are pure: they take the state, the proposal, the room's depth and the dice stream, and return the new state, the outcome and the record, so every example here is a unit test. Step 15 is the IO edge that writes and syncs.
 - Word order matters: what comes before the first roll-needing action happens whatever the roll (example 9).

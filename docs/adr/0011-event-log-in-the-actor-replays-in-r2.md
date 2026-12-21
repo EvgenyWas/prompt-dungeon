@@ -103,9 +103,9 @@ It holds no player identifier, login or avatar, no audio, no run seed and no dra
 
 **The steps.** Once the run has ended ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)) the actor:
 
-1. waits for the last stored turn's narration and content check, bounded by `NARRATION_MAX` and `CONTENT_CHECK_DEADLINE` ([0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md));
+1. waits until every stored turn's narration has ended and its content check has finished, so that no `turns` row is left `pending`; narrations of consecutive turns overlap, so an earlier turn's check can finish after the last turn's. Each wait is bounded by `NARRATION_MAX` and `CONTENT_CHECK_DEADLINE` ([0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md));
 2. settles its cost with the budget object ([0012](0012-budget-reserve-and-settle.md));
-3. builds the replay document from its tables with a pure function;
+3. builds the replay document from its tables with a pure function, which refuses to build while any turn is `pending`;
 4. writes it to R2 as `replays/<runId>.json` ([0025](0025-run-identifiers-routes-and-object-naming.md));
 5. updates its run row ([0026](0026-d1-schema-and-run-registry.md)): `status` `archived`, `archived_at`, `replay_key`, `stats` and `held`;
 6. closes every socket with `4410`, cancels its schedules, deletes all its storage, and writes one key, `archived`, which is all it keeps.
@@ -126,7 +126,7 @@ A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DEL
 
 `GET /api/demo` serves the replay of the row with `demo` 1 under the visibility rule above, and never a held run, whoever asks. When the demo run is unpinned, held or deleted, there is no demo: the route answers `404` and the landing page shows none until the owner marks another.
 
-**Holding.** A hold or release of a live run goes through its actor, which sets `held`, writes its run row, and on a hold closes every spectator socket with `4451` and refuses new ones, the owner's included ([0023](0023-session-wire-messages-and-rejoin-history.md)); the player keeps playing. The owner reviews the run once it is archived, or ends it. On an archived run the Worker sets `held` on the row, and the replay stops being served to the public at once.
+**Holding.** A hold or release of a live run goes through its actor, which sets `held`, writes its run row, and on a hold closes every spectator socket with `4451` and refuses new ones, the owner's included ([0023](0023-session-wire-messages-and-rejoin-history.md)); the player keeps playing. The owner reviews the run once it is archived, or ends it. On an archived run the Worker sets `held` on the row, and the replay stops being served to the public at once. A hold also sets `demo` 0 in the same update, so a later release does not bring the demo back; the owner marks one again.
 
 **Deleting**, by the owner or the run's player:
 

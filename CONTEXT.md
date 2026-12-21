@@ -27,13 +27,15 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Dice stream**: the sequence of random values every d20 of a run is drawn from, derived from the run seed (ADR 0021).
 - **Draw counter**: the index of the next unused value of the dice stream; the only stored dice state (ADR 0021).
 - **Instant feedback**: the transcript locking and the character showing intent the moment the end of a sentence is confirmed, before any model call returns (ADR 0007).
-- **Tentative intent**: the withdrawable instant feedback shown on Flux's early "probably finished" event, only when two-step feedback is on (ADR 0007).
+- **Two-step feedback**: instant feedback in two steps, turned on only if stage 1 measures a slow confirmed end of turn: Flux's early event shows the transcript and intent as tentative, and `EndOfTurn` locks them (ADR 0007).
+- **Tentative intent**: the withdrawable instant feedback shown on Flux's early "probably finished" event, only when **two-step feedback** is on (ADR 0007).
 - **Early start**: starting the proposal call on the early "probably finished" event and discarding it if the player keeps talking. Off unless stage 1 demands it (ADR 0007).
 - **Microphone clock**: the seconds of audio the session actor has received on the voice socket in a run, counted by the server (ADR 0009).
 
 ## The contract
 
 - **Proposal**: what the proposal call returns: empty, plain `actions`, or optional `setup` actions followed by an optional `check`. Never prose, never state (ADRs 0002, 0004).
+- **Plain, nested and flat proposal**: the proposal forms. **Plain** is `{ actions }`; **nested** is optional `setup` followed by an optional `check`, the default; **flat** is `actions` with an optional `check` that has no `on_success`, kept only as the fallback. Normalisation turns each into setup plus at most one check (ADRs 0004, 0017).
 - **Action**: one typed entry from the fixed action list, such as `move_to`, `step`, change health or open the exit.
 - **Check**: the one d20 roll a turn may have, made by the server against the effective target. Has an `on_success` and an `on_failure` branch; `on_failure` may hold only actions that do not favour the player (ADR 0017).
 - **Verdict**: applied or rejected, recorded per action with its **rejection reason**.
@@ -48,11 +50,12 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Server-added check**: the check normalisation creates when a roll-needing action came without one. Mood 0; the room's minimum difficulty if gated, otherwise a default.
 - **Pre-roll test**: resolving `on_success` on a copy of the state, with no dice, before rolling. If nothing would apply, there is no roll and no failure cost, and each success action is rejected with the reason the test found.
 - **Effective target**: the number the d20 must reach: the difficulty's target minus mood, never below the target of the room's minimum difficulty for a gated check.
-- **Gated check**: a check whose `on_success` holds a gated action. Its failure costs health even when the gated action could not have succeeded.
+- **Gated check**: a check whose `on_success`, after normalisation and the size cut, holds a gated action. Its failure costs health even when the gated action could not have succeeded.
 - **Failure cost**: the fixed health a failed gated check costs the player, applied before the failure branch.
 - **Defeated**: a creature at 0 health. It stays on its tile and blocks movement, does not attack, no longer guards, and accepts only removal and taking, without a roll.
 - **Room-local identifier**: a creature's `c<n>`, assigned by the server at placement and valid only in its room. Items use run-wide `i<n>` (ADR 0004).
 - **Reason code**: the code of a rejection reason, recorded with every rejected verdict, such as `no_source` or `branch_not_taken`; an applied action has none. The list and the order in which rules are tested are in ADR 0017.
+- **Turn record**: the record of one turn: every action of the original proposal with its verdict and reason code, the applied actions with their resolved paths, and the server effects in the order they happened. `TurnRecord` is its wire form (ADRs 0017, 0023).
 - **Server effect**: a change the server makes on its own during a turn: a hazard entry, the failure cost, an attack, a defeat, a room transition (with the key's removal), a win or a loss. Recorded in the order it happened.
 - **Rule number**: a named value in the config module, such as `PLAYER_MAX_HP`. Starting values are in ADR 0018.
 - **Shared contract module**: the one code module that defines the proposal, the room manifest and the wire messages as schemas, imported by the Worker, the session actor and the browser app (ADRs 0019, 0020).
@@ -92,7 +95,8 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Replay version**: the version number of the replay document. It changes when the document's shape or the tiles regenerated from a stored room seed would change; stored replays are never rewritten, and the viewer reads every version (ADR 0011).
 - **Pinned run**: an archived run the owner keeps beyond 90 days, its replay copied to `pinned/`. At most `MAX_PINNED_RUNS`; unpinning returns it to 90 days from its run's date (ADR 0011).
 - **Released text**: a turn's text after its content check, with blocked text replaced. The only form of turn text a spectator, a replay or the archive receives (ADR 0023).
-- **Demo**: the one pinned run the owner marked to be shown on the landing page. Unpinning, holding or deleting it leaves no demo (ADR 0011).
+- **Demo**: the one pinned run the owner marked to be shown on the landing page. Unpinning, holding or deleting it leaves no demo until the owner marks another; a release does not bring it back (ADR 0011).
+- **End screen**: what the session actor serves on every socket after a run ends and until its archive exists: the outcome and statistics of `game.run_ended` and the released history (ADRs 0008, 0010).
 - **Inspector**: the drawer that shows the contract at work for each turn: timings, raw proposal, verdicts, roll and failures.
 - **Scrubber**: the view-only slider that steps the board back through earlier turns.
 - **Curse**: a cosmetic visual effect from a fixed catalogue. An optional stage.
@@ -103,4 +107,5 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Session cookie**: the signed, HttpOnly cookie `session` that carries a signed-in visitor's GitHub identifier and its expiry, and nothing else (ADR 0024).
 - **State socket**: a browser's WebSocket to the session actor that carries state sync, wire messages and typed lines. The player and every spectator have one (ADR 0023).
 - **Voice socket**: the player's second WebSocket to the session actor, carrying only the SDK's voice protocol: audio in, call status and the interim transcript out (ADR 0009).
+- **Seat**: a connection's place in a run, player or spectator. The player holds one seat per socket kind, and a newer socket takes it; spectators share at most 20 (ADR 0023).
 - **Wire message**: one typed JSON message the session actor sends on a state socket about a turn, a room or the run's end, defined once in the shared contract module (ADR 0023).

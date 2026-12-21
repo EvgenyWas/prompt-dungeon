@@ -32,7 +32,7 @@ Every wire message is a JSON object whose `type` starts with `game.`. Every mess
 | `game.turn_record` | live | never | The turn is committed or abandoned ([0017](0017-turn-resolution-order.md) step 15) |
 | `game.narration_chunk`, `game.narration_end` | live | never | Narration streams, and ends |
 | `game.canned_line` | live | never | The server picks a canned line in place of narration |
-| `game.turn_released` | never | after the content check, blocked text replaced | The turn's content check finishes |
+| `game.turn_released` | never | after the content check passes; never for a blocked turn, since spectators are closed with `4451` instead | The turn's content check finishes |
 | `game.room_intro` | live | live | A room is entered; its text was checked before it loaded |
 | `game.run_ended` | live | live | The server records the outcome |
 
@@ -88,7 +88,7 @@ On the player's state socket, which delivers in order:
 3. The committed state, if the turn changed it, then `game.turn_record`, sent in one synchronous step. For a queued turn this happens after the previous turn's record, since the queue releases at that point.
 4. `game.room_intro`, when the exit opened.
 5. `game.narration_chunk` messages, then `game.narration_end`; or `game.canned_line`, then `game.narration_end` with `canned`. A shrug and a late or failed narration take the second form; an empty proposal has neither, since no narration call is made.
-6. `game.run_ended`, whenever the outcome is recorded, possibly between narration chunks. The last turn's narration and release still follow.
+6. `game.run_ended`, whenever the outcome is recorded, possibly between narration chunks. The narration and release of every stored turn not yet released still follow.
 
 The next turn's messages may interleave with this turn's narration; `turnId` tells them apart. The interim transcript runs on the voice socket alongside. A spectator receives one `game.turn_released` per stored turn, in turn order, after that turn's check.
 
@@ -103,7 +103,7 @@ The next turn's messages may interleave with this turn's narration; `turnId` tel
 - On every new state socket the actor sends `game.hello` and `game.history` in one synchronous step of `onConnect`, then, if the run has ended, `game.run_ended`. Every later message goes to whichever connections hold their seats at the time it is sent, so a rejoining player misses nothing and receives nothing twice: a narration chunk whose `seq` is below the pending entry's `narrationSeq` is dropped.
 - A player who reloads mid-narration gets the turn as a `pending` entry at stage `narrating`, with the narration so far, and the rest arrives as chunks. A turn still resolving arrives as `resolving`, and its `game.turn_record` follows.
 - A spectator who joins mid-turn sees the board at once and the turn's text when it is released.
-- The browser reconnects automatically after a dropped socket and rebuilds the text panes from `game.history`.
+- The browser reconnects automatically after a dropped socket, by the rule under close codes below, and rebuilds the text panes from `game.history`.
 
 ## Seats and close codes
 
@@ -111,7 +111,7 @@ The next turn's messages may interleave with this turn's narration; `turnId` tel
 - Spectators share at most 20 seats (PRD 8.3); one more is closed with `4429`.
 - While a live run is held for review, spectator sockets are closed and new ones refused with `4451`; the player keeps playing. A block holds the run ([0013](0013-content-check-after-the-turn.md)), so the blocked turn's `game.turn_released` is not sent: spectators are closed instead, and the redacted form reaches only the log, the replay and a rejoining player.
 - After the archive is written, the actor closes every socket with `4410`, and after a deletion has wiped it, with `4404`; both mean what [0025](0025-run-identifiers-routes-and-object-naming.md) says. A voice socket from anyone but the player is closed with `4403` ([0024](0024-sign-in-session-and-connection-authorisation.md)).
-- On any close code from 4400 to 4499 the browser stops reconnecting that socket and acts on the code; on any other close it reconnects.
+- On any close code from 4400 to 4499 the browser stops reconnecting that socket and acts on the code. After any other close, including the `1006` it sees when the upgrade itself was refused ([0025](0025-run-identifiers-routes-and-object-naming.md)), it asks `GET /api/runs/<runId>` before it reconnects and follows the answer: `live` reconnects, `replay` loads the replay, and `404` shows nothing. So a refused socket never retries forever.
 
 ## What is not a wire message
 

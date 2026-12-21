@@ -5,7 +5,7 @@ date: 2026-12-21
 
 # Spectators see the board live and the text after the content check
 
-A spectator connects to the same session actor as the player, on a read-only connection. The board reaches them through state sync at the same moment as the player. The turn's text (the player's sentence, the narration and the turn record) is sent to them only after the turn's content check, with blocked text already replaced.
+A spectator connects to the same session actor as the player, on a read-only connection. The board reaches them through state sync at the same moment as the player. The turn's text (the player's sentence, the narration and the turn record) is sent to them only after the turn's content check passes. A blocked turn is never sent to them: a block holds the run, which closes their sockets ([0013](0013-content-check-after-the-turn.md)).
 
 This lets one content check serve both the stored record and the live audience, without putting the check in front of the player's turn ([0013](0013-content-check-after-the-turn.md)).
 
@@ -18,7 +18,7 @@ This lets one content check serve both the stored record and the live audience, 
 - **Cap.** At most 20 spectators per run.
 - **End of run.** When a run ends, for any reason other than a deletion, spectators and the player stay connected, in this order ([0011](0011-event-log-in-the-actor-replays-in-r2.md), [0023](0023-session-wire-messages-and-rejoin-history.md)):
   1. Everyone receives `game.run_ended` at once, and the board stops.
-  2. The last stored turn's text reaches spectators as usual: its `game.turn_released` when its content check passes. If the check blocks it or times out, the run is held and spectators are closed with `4451` instead.
+  2. Every stored turn whose content check is still running, not only the last one, reaches spectators as usual: its `game.turn_released` when its check passes. If a check blocks or times out, the run is held and spectators are closed with `4451` instead.
   3. Until the archive exists, the actor serves the end screen on the same sockets: the outcome and the statistics of `game.run_ended`, and the released history. A spectator who connects now gets `game.hello`, `game.history` and `game.run_ended`. The scrubber and the replay link come with the replay.
   4. Once the archive is written, the actor closes every socket with `4410`. The browser asks `GET /api/runs/<runId>`, which now answers `{"view":"replay"}`, and loads the replay from R2 ([0025](0025-run-identifiers-routes-and-object-naming.md)). A held run's replay is served only to the owner and the run's own player, so for anyone else the link shows nothing.
 - **Takedown.** If the run was deleted, the link shows nothing; if it is held for review, it shows nothing to anyone but the run's player and, once archived, the owner. A deletion closes every socket with `4404`; a hold closes spectators with `4451`.

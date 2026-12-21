@@ -21,7 +21,7 @@ Each run gets one random 64-bit run seed when it is created. Every other random 
 
 ## What the turn engine receives
 
-The pure turn engine of [0017](0017-turn-resolution-order.md) takes the dice stream as an input value: the dice key and the draw counter. It returns the new draw counter with the new state. The turn record keeps the draw counter at which its roll started and the raw d20, so a stored turn can be resolved again from its starting state, its proposal and that counter, and a test supplies a fixed key and counter instead of a random one.
+The pure turn engine of [0017](0017-turn-resolution-order.md) takes the dice stream as an input value: the dice key and the draw counter. It returns the new draw counter with the new state. The event log keeps the draw counter at the start of each turn, in `turns.draw_start` ([0011](0011-event-log-in-the-actor-replays-in-r2.md)), and the turn record keeps the raw d20, so a stored turn can be resolved again from its starting state, its proposal and that counter, and a test supplies a fixed key and counter instead of a random one.
 
 ## Considered options
 

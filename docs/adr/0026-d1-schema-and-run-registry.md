@@ -56,7 +56,7 @@ CREATE UNIQUE INDEX runs_one_demo ON runs (demo) WHERE demo = 1;
 | `players` | Worker | Upsert of identifier and login at every sign-in ([0024](0024-sign-in-session-and-connection-authorisation.md)); nothing else, not even when the first-run notice was accepted ([0025](0025-run-identifiers-routes-and-object-naming.md)) |
 | `access_requests` | Worker | Insert `waiting` on a request; set `approved`, `denied` or `revoked` with `decided_at` on the owner's action |
 | `runs`, until the archive | The run's session actor, only | Insert at initialisation (`created`); update at the end (`ended`, `outcome`, `ended_at`, `held`); update at the archive (`archived`, `archived_at`, `replay_key`, `stats`, `held`); an owner hold or release of a live run; delete when a live run is deleted |
-| `runs`, from the archive | Worker, only | `held` on release, `pinned`, `demo` and `replay_key` on pin, unpin and demo; delete with the R2 objects on deletion ([0011](0011-event-log-in-the-actor-replays-in-r2.md)) |
+| `runs`, from the archive | Worker, only | `held` on a hold or release, with `demo` 0 on a hold; `pinned`, `demo` and `replay_key` on pin, unpin and demo; delete with the R2 objects on deletion ([0011](0011-event-log-in-the-actor-replays-in-r2.md)) |
 
 - The actor writes its row only after the archive's R2 write has succeeded, and deletes its storage only after the row says `archived`, so the Worker never sees an archived row without a replay.
 - Status moves are `waiting` to `approved` or `denied`, `approved` to `revoked`, and `denied` or `revoked` to `approved`: the owner can approve a refused visitor later (PRD 5.1). A visitor with any request row cannot request again.

@@ -33,7 +33,7 @@ From the first implementation commit, the config module is the only home of the 
 | `MAX_HEAL_PER_TURN` | 6 | Two `heal` items per turn, counted on the nominal `HEAL_EFFECT` |
 | `HEAL_EFFECT` / `HARM_EFFECT` | +3 / 3 | One item is worth about one hit |
 | `STEP_TILES_MIN` / `STEP_TILES_MAX` | 1 / 8 | Fixed by PRD 7.2 |
-| `GUARD_RADIUS` (Manhattan) | 2 | Fixed by PRD 7.5 |
+| `GUARD_RADIUS` (Manhattan) | 2 | Fixed by PRD 7.5. Measured from the exit tile, the wall tile itself, both where the guard is placed ([0016](0016-code-generates-layout-model-generates-content.md)) and when it stops blocking ([0017](0017-turn-resolution-order.md)) |
 | `INVENTORY_SLOTS` (key exempt) | 6 | PRD 5.6 layout |
 | `STARTING_GOLD` | 5 | One small bribe |
 | `STARTING_KIT` | two items of kind `heal` | Part of the balance arithmetic; names and sprites are content |

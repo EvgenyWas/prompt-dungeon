@@ -257,7 +257,7 @@ The rule behind every turn: the model proposes, the server decides.
 
 A typed line enters at step 3.
 
-An action that breaks a rule is rejected and recorded with its reason. A rejected action before a roll stops the rest of the turn, with no roll; within the outcome of a roll, each action stands alone and the valid ones still apply. One turn can only change so much: there is a maximum number of actions, a cap on how much health and gold the model can grant or take, and at most one room transition.
+An action that breaks a rule is rejected and recorded with its reason. When the turn has a check, a rejected action before the roll stops the rest of the turn, with no roll; when it has none, each action stands alone ([ADR 0017](adr/0017-turn-resolution-order.md)). Within the outcome of a roll, each action stands alone and the valid ones still apply. One turn can only change so much: there is a maximum number of actions, a cap on how much health and gold the model can grant or take, and at most one room transition.
 
 ### 6.2 The turn clock
 

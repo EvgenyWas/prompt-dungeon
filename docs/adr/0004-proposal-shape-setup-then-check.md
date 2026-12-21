@@ -52,7 +52,7 @@ How a proposal is normalised, which actions need a roll, which may stand in `on_
 | `use_item` | `item` (id), `target` (id: player or creature) | In the inventory; not the key; the effect kind fits the target; on a creature, the player is next to it |
 | `set_disposition` | `entity` (id: creature), `disposition` (`hostile`/`neutral`/`friendly`) | The player is next to the creature |
 | `remove_entity` | `entity` (id: creature or board item) | Not the player, the exit or the key. A creature: the player is next to it, and what it holds is removed with it. An item: it is on the board, and the player is on or next to its tile |
-| `open_exit` | none | The player is next to the exit; the obstacle is cleared (PRD 7.5) |
+| `open_exit` | none | The player is next to the exit; the obstacle is cleared, as [0017](0017-turn-resolution-order.md) defines it (PRD 7.5) |
 | `effect` | `name` (id from the effect catalogue), `at` (id) | Cosmetic; changes no state |
 
 `apply_curse` and `lift_curse` are reserved for the curses stage (PRD 7.2). The reason code for each failed rule, and which rule is tested first, are in 0017. Failing a reach rule is `out_of_reach`.

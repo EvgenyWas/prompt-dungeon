@@ -61,7 +61,7 @@ Prices are list prices, held in the config module as `PRICES` ([0018](0018-rule-
 
 ## Settlement
 
-The session actor keeps the run's cost so far in its storage and settles once, when the run has ended and its last turn's narration and content check have finished ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
+The session actor keeps the run's cost so far in its storage and settles once, when the run has ended and every stored turn's narration and content check have finished, with no turn left `pending` ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
 
 - **A model call** costs `usage.prompt_tokens` x the input price plus `usage.completion_tokens` x the output price, rounded up to a whole micro-dollar. Reasoning tokens are part of the completion tokens. The narration reports its usage in the last chunk of its stream (`stream_options.include_usage`).
 - **A call that reports no usage** is charged at its ceilings: an error, an attempt abandoned at its deadline, a stream closed before its usage chunk, or a model whose output carries no `usage`. Whether Cloudflare bills an abandoned call is unconfirmed on 2026-12-21, so the count errs high.
@@ -75,6 +75,8 @@ The unused part of the reservation returns to the day and the month. A cost abov
 Every model and transcription call passes the AI Gateway option ([0027](0027-environments-bindings-and-secrets.md)). Before the first deploy the owner creates spend-cap policies for everyone on all models and providers: 1 US dollar a day and 10 US dollars a month. They must exist first, because once a gateway has any policy it refuses requests that match none with `403`, and a new or changed policy can take up to 15 minutes to apply everywhere. Caps reset at 00:00 UTC, the same days as the budget object's. A used-up cap answers `429`; either code is a call error ([0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md)).
 
 The policies are a backstop only: their cost is estimated, requests for models without known pricing do not count toward a budget, concurrent requests can push spend past a cap, and the gateway lets a request through when it cannot evaluate its policies (AI Gateway "Policies" page, read 2026-12-21).
+
+**Gateway logs keep no player text.** The gateway keeps metadata of each call (model, tokens, cost, duration and status) and no prompt or response body, since those hold player sentences and narration that a later content check may block (PRD 8.2). AI Gateway's way to do this is the per-request header `cf-aig-collect-log-payload: false`, which skips both bodies and keeps the metadata entry; the gateway-level Logs setting only turns whole entries on or off, and stays on (AI Gateway "Logging" page, read 2026-12-21). Every call sends that header in the binding's `extraHeaders` option. That the binding passes it on to the gateway is unconfirmed on 2026-12-21: the binding's documented gateway options include `collectLog` but no payload switch. Stage 1 checks it ([stage-1-research.md](../stage-1-research.md), measurement 9). If a log entry still shows a body, every call sets `collectLog: false` instead and is not logged at all. Settlement never reads the gateway log, so cost still comes from the usage the actor counts.
 
 ## Decision rule
 
@@ -94,4 +96,4 @@ Stage 1 measures the input and output tokens of each call type on the chosen mod
 - The reservation follows from the ceilings and the prices, so it changes only when a measurement or a price does. At the estimate above, a month covers at least about 33 full reservations, and more runs in practice, since settlement returns the unused part.
 - At that estimate the daily cap leaves room for three open reservations at once; later runs that day start as earlier ones settle.
 - A run whose initialisation fails costs the player a daily run and costs no money.
-- AI Gateway also gives request logs for every model call.
+- AI Gateway also gives a metadata log of every model call, with no prompt or response text.
