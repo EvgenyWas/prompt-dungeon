@@ -134,7 +134,10 @@
 											"!react/**",
 											"!react-dom",
 											"!react-dom/**",
-											"!agents/**",
+											"!agents/client",
+											"!agents/react",
+											"!agents/voice/client",
+											"!agents/voice/react",
 											"!./**",
 											"**/../**"
 										],
@@ -157,8 +160,29 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["**/../**", "#app/**"],
-										"message": "src/server/ never imports the app, and reaches other folders through an alias, never ../."
+										"group": [
+											"*",
+											"**",
+											"!#contract/**",
+											"!#config",
+											"!#rules/**",
+											"!#server/**",
+											"!valibot",
+											"!@valibot/to-json-schema",
+											"!agents",
+											"!agents/**",
+											"!cloudflare:*",
+											"!node:*",
+											"!node:*/**",
+											"!./**",
+											"agents/client",
+											"agents/react",
+											"agents/voice/client",
+											"agents/voice/react",
+											"**/..",
+											"**/../**"
+										],
+										"message": "src/server/ imports #contract/, #config, #rules/, #server/, schema libraries, agents server modules, platform modules and its own files."
 									}
 								]
 							}

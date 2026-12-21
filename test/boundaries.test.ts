@@ -47,11 +47,36 @@ const probes: Probe[] = [
 	{ file: "src/app/d.tsx", specifier: "#rules/dice.ts", allowed: false },
 	{ file: "src/app/e.tsx", specifier: "#server/index.ts", allowed: false },
 	{ file: "src/app/f.tsx", specifier: "../server/index.ts", allowed: false },
+	{ file: "src/app/g.tsx", specifier: "agents/client", allowed: true },
+	{ file: "src/app/h.tsx", specifier: "agents/voice/client", allowed: true },
+	{ file: "src/app/i.tsx", specifier: "agents/voice/react", allowed: true },
+	{ file: "src/app/j.tsx", specifier: "agents", allowed: false },
+	{ file: "src/app/k.tsx", specifier: "agents/voice", allowed: false },
 
 	{ file: "src/server/a.ts", specifier: "#rules/layout.ts", allowed: true },
 	{ file: "src/server/b.ts", specifier: "agents", allowed: true },
 	{ file: "src/server/c.ts", specifier: "#app/App.tsx", allowed: false },
 	{ file: "src/server/d.ts", specifier: "../app/App.tsx", allowed: false },
+	{ file: "src/server/e.ts", specifier: "./sibling.ts", allowed: true },
+	{ file: "src/server/f.ts", specifier: "cloudflare:workers", allowed: true },
+	{ file: "src/server/g.ts", specifier: "node:crypto", allowed: true },
+	{ file: "src/server/h.ts", specifier: "node:fs/promises", allowed: true },
+	{
+		file: "src/server/i.ts",
+		specifier: "@valibot/to-json-schema",
+		allowed: true,
+	},
+	{ file: "src/server/j.ts", specifier: "agents/voice", allowed: true },
+	{ file: "src/server/k.ts", specifier: "react", allowed: false },
+	{ file: "src/server/l.ts", specifier: "react-dom/client", allowed: false },
+	{ file: "src/server/m.ts", specifier: "..", allowed: false },
+	{ file: "src/server/n.ts", specifier: "./..", allowed: false },
+	{ file: "src/server/o.ts", specifier: "agents/react", allowed: false },
+	{
+		file: "src/server/p.ts",
+		specifier: "agents/voice/client",
+		allowed: false,
+	},
 
 	{ file: "src/rules/z.test.ts", specifier: "#server/index.ts", allowed: true },
 ];
@@ -84,6 +109,14 @@ beforeAll(() => {
 			encoding: "utf8",
 		},
 	);
+	if (run.error) {
+		throw run.error;
+	}
+	if (!run.stdout.trim()) {
+		throw new Error(
+			`biome lint produced no JSON output (status ${String(run.status)}): ${run.stderr}`,
+		);
+	}
 	const report = JSON.parse(run.stdout) as {
 		diagnostics: { category: string; location: { path: string } }[];
 	};
