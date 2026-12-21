@@ -39,6 +39,7 @@ The SDK was chosen because it already ships state sync, voice transport, read-on
 - A run whose player is revoked, or who ends it themselves, ends at once as a timeout.
 - A run deleted while it is live ends at once and is not archived ([0011](0011-event-log-in-the-actor-replays-in-r2.md)).
 - Ending a run settles its cost with the budget object ([0012](0012-budget-reserve-and-settle.md)).
+- The actor's run row in D1 is the registry of runs: the actor writes it at initialisation and updates it when the run ends and when it is archived, and the Worker reads it to find a player's live run ([0026](0026-d1-schema-and-run-registry.md)).
 - A run has one player connection. A newer one replaces the older.
 
 **Other**

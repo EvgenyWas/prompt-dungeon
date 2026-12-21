@@ -69,6 +69,8 @@ The ADR that uses each value is in brackets.
 | Run caps [PRD 8.3] | 60 turns, 200 calls, 10 min audio, 20 min, 2 runs a day, 20 spectators, 200 characters, 60 s silence, 1 / 10 US dollars | Fixed by PRD 8.3 |
 | `NEVER_CONNECTED` | 2 min | Fixed by PRD 5.4 |
 | `REPLAY_RETENTION_DAYS` | 90 | Fixed by PRD 8.2 |
+| `SESSION_MAX_AGE` [0024] | 30 days | A player signs in about once a month; a stolen cookie expires within that |
+| `OAUTH_STATE_MAX_AGE` [0024] | 10 min | GitHub's authorisation code expires after 10 minutes |
 
 Per-call deadlines and token ceilings are decided in [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md); the turn order that uses the game-rule values is in [0017](0017-turn-resolution-order.md).
 

@@ -1,11 +1,11 @@
 ---
 status: accepted
-date: 2026-12-10
+date: 2026-12-21
 ---
 
 # The live event log is in the actor; finished replays are files in R2 with a D1 index
 
-While a run is alive, every turn is appended to the session actor's built-in SQLite storage. When the run ends, the log is written out as one JSON file in R2, an index row is written to D1, and the actor deletes its own storage.
+While a run is alive, every turn is appended to the session actor's built-in SQLite storage. When the run ends, the log is written out as one JSON file in R2, the run's row in D1 is updated, and the actor deletes its own storage.
 
 A finished replay is read-only and is read far more often than a run is played. Serving it from R2 wakes no Durable Object and calls no model.
 
@@ -23,7 +23,7 @@ When a run ends, the actor:
 
 1. waits for the last turn's content check, which is bounded by its 10-second limit;
 2. writes the replay to R2 as `replays/<runId>.json`;
-3. writes an index row to D1: run, player, status, start and end times, the R2 key, statistics, and the pinned and held-for-review flags;
+3. updates the run's row in D1 ([0026](0026-d1-schema-and-run-registry.md)): status archived, the archive time, the R2 key, statistics and the held-for-review flag;
 4. only after both succeed, deletes its own storage. A failure is retried from an alarm.
 
 ## Serving and retention

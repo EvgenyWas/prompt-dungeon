@@ -6,12 +6,15 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 
 - **Owner**: the one person who builds the game, approves players and pays the bill. Sees the admin page.
 - **Player**: a visitor signed in with GitHub whom the owner approved by hand. Plays by voice or typed line on a desktop browser.
+- **Access request**: a signed-in visitor's one request to play, and the approval status it carries: waiting, approved, denied or revoked. Only the owner changes the status (ADR 0026).
 - **Spectator**: anyone watching a live run through a spectator link, on a read-only connection. No sign-in. At most 20 per run.
 
 ## Runs and turns
 
 - **Run**: one play session of about five rooms, ending in a win, a loss or a timeout. Statuses: created, active, ended, archived.
 - **Session actor**: the Durable Object, built with the Agents SDK, that owns one run's state, runs its turns and keeps its event log (ADR 0008).
+- **Run identifier**: the 32-character random identifier the Worker mints when a run is created. It names the run's link, its session actor, its run row and its replay (ADR 0025).
+- **Run row**: a run's row in D1, the registry of runs. Written by the session actor until the archive and by the Worker after it; a read model that may lag the actor (ADR 0026).
 - **Turn**: one spoken sentence or one typed line. A turn is **resolving** from the confirmed end of the sentence, the moment a typed line is sent, or the moment a queued sentence leaves the queue, until its actions are applied or it is abandoned after 10 seconds.
 - **Counted turn**: a turn whose proposal was not empty: it held an action in at least one list. Only counted turns count towards the 60-turn limit and trigger world rules.
 - **Shrug**: a failed turn: the proposal failed twice or ran out of time. Nothing changes and the turn is not counted.
@@ -86,3 +89,4 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 ## Platform
 
 - **Environment**: where the Worker runs with its own values: production, the one deployed Worker, or local, the dev server and the tests with simulated storage. Both read one Wrangler file (ADR 0027).
+- **Session cookie**: the signed, HttpOnly cookie `session` that carries a signed-in visitor's GitHub identifier and its expiry, and nothing else (ADR 0024).
