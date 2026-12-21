@@ -7,7 +7,7 @@ date: 2026-12-21
 
 Every lifecycle with named states (the run, a turn, a socket connection, the microphone call and the screen) is defined once, as an XState machine in `src/machines/`. One machine definition holds the events it accepts, its states, the transitions between them, its guards and the names of the machine actions it asks for, so these cannot drift apart. The browser runs the machines as live actors through `@xstate/react`. The session actor never runs a live actor: it calls XState's pure `transition` function, which is synchronous, and goes on storing exactly what it stores today.
 
-This record changes no behaviour. Every state, message, deadline and close code it names is already fixed by [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md), [0009](0009-voice-through-a-custom-flux-transcriber.md), [0010](0010-spectators-see-the-board-live-and-text-after-the-check.md), [0011](0011-event-log-in-the-actor-replays-in-r2.md), [0017](0017-turn-resolution-order.md), [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md) and [0023](0023-session-wire-messages-and-rejoin-history.md), and a machine that disagrees with them is wrong. It adds one dependency and one folder, and it extends the import table of [0019](0019-toolchain-language-and-repo-layout.md) by the rows below; 0019 itself is not edited. [0020](0020-one-schema-for-the-contract.md) is untouched: the contract module stays the only definition of the wire messages.
+This record changes no behaviour, and it fixes two values the earlier records left open: the indicator's precedence and the first reconnect delay ("In the browser"). Every other state, message, deadline and close code it names is already fixed by [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md), [0009](0009-voice-through-a-custom-flux-transcriber.md), [0010](0010-spectators-see-the-board-live-and-text-after-the-check.md), [0011](0011-event-log-in-the-actor-replays-in-r2.md), [0017](0017-turn-resolution-order.md), [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md) and [0023](0023-session-wire-messages-and-rejoin-history.md), and a machine that disagrees with them is wrong. It adds two packages and one folder, and it adds that folder to the layout of [0019](0019-toolchain-language-and-repo-layout.md) and to the deny-lists of [0030](0030-import-rules-are-deny-lists.md), as below; neither record is edited. [0020](0020-one-schema-for-the-contract.md) is untouched: the contract module stays the only definition of the wire messages.
 
 ## Words
 
@@ -30,15 +30,19 @@ XState calls the typed input of a machine an event and a side effect of a transi
 
 ## Layout
 
-This record extends the table of [0019](0019-toolchain-language-and-repo-layout.md) by these rows, with the alias `#machines/*`, one Biome override, probes in `test/boundaries.test.ts`, and `src/machines` in the `include` list of both `tsconfig.app.json` and `tsconfig.worker.json`:
+`src/machines/` joins the layout of [0019](0019-toolchain-language-and-repo-layout.md): it holds the lifecycle machines, has the alias `#machines/*`, and is in the `include` list of both `tsconfig.app.json` and `tsconfig.worker.json`. Its import rules are deny-lists, as [0030](0030-import-rules-are-deny-lists.md) decides, each with a probe in `test/boundaries.test.ts`:
 
-| Path | Holds | May import |
-|---|---|---|
-| `src/machines/` | The lifecycle machines, and `pure.ts`, which re-exports `transition`, `initialTransition` and the XState type helpers the session actor needs | `xstate`, `src/contract/`, `src/config.ts` |
-| `src/app/` | as before | as before, plus `src/machines/`, `xstate` and `@xstate/react` |
-| `src/server/` | as before | as before, plus `src/machines/`; not `xstate` |
+| Folder | Denied |
+|---|---|
+| `src/machines/` | `#rules/**`, `#server/**`, `#app/**`, and both the browser-only and the Worker-only packages |
+| `src/contract/`, `src/config.ts`, `src/rules/` | `#machines/**`, added to what [0030](0030-import-rules-are-deny-lists.md) denies them |
+| `src/app/`, `src/server/` | Nothing new for folders: both may import `#machines/**` |
 
-`src/server/` reaches XState only through `#machines/pure.ts`, so the import rule itself keeps `createActor` out of the session actor. Machine tests sit next to their machine as `*.test.ts` and run in the Node lane.
+- **`xstate` runs anywhere,** so it needs no entry.
+- **`@xstate/react` is browser-only.** It joins that list, and is denied in `src/machines/` too.
+- **No live actor in `src/server/`.** There, a pattern refuses every name of `xstate` except `transition`, `initialTransition` and the type helpers the session actor needs, and refuses a namespace import, in the way [0029](0029-es-toolkit-for-general-utilities.md) refuses the random helpers. So the import rule itself keeps `createActor` out of the session actor.
+
+Machine tests sit next to their machine as `*.test.ts` and run in the Node lane.
 
 ## The machines
 
@@ -61,10 +65,12 @@ The machine file is the transition table; this record lists only what each machi
 ## In the browser
 
 - **Live actors.** A component creates or reads an actor with `useActorRef` and reads it with `useSelector`.
-- **Delays are named.** The two timeouts of [0023](0023-session-wire-messages-and-rejoin-history.md) (`TURN_RESOLVE_LIMIT` plus `CLIENT_GRACE`, `NARRATION_MAX` plus `CLIENT_GRACE`), the doubling reconnect delay and the auto-pause after `MIC_AUTO_PAUSE_SILENCE` ([0009](0009-voice-through-a-custom-flux-transcriber.md), [0018](0018-rule-numbers-are-named-starting-values.md)) are entries of `delays` that read the config module, used with `after`. Leaving a state cancels its delay, and an audio frame above `SILENCE_THRESHOLD` starts the auto-pause delay again.
+- **Delays are named.** The two timeouts of [0023](0023-session-wire-messages-and-rejoin-history.md) (`TURN_RESOLVE_LIMIT` plus `CLIENT_GRACE`, `NARRATION_MAX` plus `CLIENT_GRACE`), the reconnect delay and the auto-pause after `MIC_AUTO_PAUSE_SILENCE` ([0009](0009-voice-through-a-custom-flux-transcriber.md), [0018](0018-rule-numbers-are-named-starting-values.md)) are entries of `delays` that read the config module, used with `after`. Leaving a state cancels its delay, and an audio frame above `SILENCE_THRESHOLD` starts the auto-pause delay again.
 - **A rejoin is a machine event, not a snapshot.** A live actor started from a stored snapshot does not start the delay of its state (measured, below). So no turn view is started from a snapshot: a `pending` history entry is sent to a new turn view machine as a machine event, and the machine walks to that stage by a transition. Its delay then counts from the rejoin, because a `pending` entry carries no start time; the turn still cannot wait forever.
 - **A new history replaces every turn view.** Each `game.history` discards the turn view machines and builds new ones from its entries, as the browser rebuilds its panes ([0023](0023-session-wire-messages-and-rejoin-history.md)). A `turnId` used again after a restart ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)) therefore never reaches an old machine.
-- **The indicator is a selector.** Its labels (PRD 5.3) are read from the microphone machine (paused, listening, hearing you), the turn view machines (thinking) and the board's playback (acting).
+- **The first reconnect delay is `RECONNECT_FIRST_DELAY`, 1 s, an estimate.** It is a new named value in the config module, beside those of [0018](0018-rule-numbers-are-named-starting-values.md). The delay doubles before each later attempt, as [0023](0023-session-wire-messages-and-rejoin-history.md) says, so `RECONNECT_ATTEMPTS` attempts wait 1, 2, 4, 8 and 16 s, 31 s in all, before the manual retry is offered.
+- **The connection machine owns the one retry loop.** The SDK's transports reconnect on their own, and the rule of [0023](0023-session-wire-messages-and-rejoin-history.md) asks the Worker before each attempt, which they do not do. So each transport is stopped from retrying (`agents` 0.37.1, read 2026-12-21). On the state socket, `useAgent` is given a `shouldReconnectOnClose` that returns `false`; how the hook is then told to open again, its `enabled` option being one way, is settled with the connection machine. On the voice socket, the default transport takes no reconnect option, so the app calls `VoiceClient`'s `disconnect()` on every close, as [0009](0009-voice-through-a-custom-flux-transcriber.md) already does for codes 4400 to 4499, and `connect()` when the machine says so.
+- **The indicator is a selector, and speech comes first.** One pure function reads the microphone machine (paused, listening, hearing you), the turn view machines (thinking) and the board's playback (acting), and returns one label (PRD 5.3). When more than one applies, the first in this order wins: hearing you, acting, thinking, listening, paused. A sentence the player starts is therefore acknowledged at once, also while an earlier turn is resolving or playing, as instant feedback asks ([0007](0007-one-sentence-per-turn-early-start-by-measurement.md)). [0009](0009-voice-through-a-custom-flux-transcriber.md) lists the labels and not this order; the owner chose it on 2026-12-21. A dropped call shows its own text in the place of paused (PRD 6.3).
 
 ## In the session actor
 
@@ -93,7 +99,8 @@ The Worker's bundle size and start-up time with `xstate` were not measured.
 - **XState 6.** Its `schemas` option takes any Standard Schema library, so a machine event's payload could be the contract's Valibot schema itself; it checks transition targets at compile time and keeps timers across a restore. Turned down for now: it is a beta (6.0.0-beta.14 on 2026-12-21), its authors say breaking changes may still come, and the shipped build is about 50 kB gzipped against about 15 kB for 5.33.5 (the published files, not this project's build). Revisit when 6 is stable. Moving rewrites `types` as `schemas` and the machine action helpers as inline functions; the server stores no snapshot, so no stored data moves.
 - **A live actor in the session actor, with its persisted snapshot in SQL.** Turned down: a restored actor loses its pending delays, its timers would need a custom clock on the Agent scheduler, which owns the object's one alarm, and the snapshot would be a second copy of state whose format follows the library and the machine definition.
 - **One turn machine for both sides.** Turned down: see "The machines".
-- **Machines in `src/contract/`.** Turned down: the contract imports only the schema library ([0019](0019-toolchain-language-and-repo-layout.md)), and every importer of the contract would then load `xstate`.
+- **Machines in `src/contract/`.** Turned down: [0030](0030-import-rules-are-deny-lists.md) no longer forbids the import, but the contract holds schemas and the types inferred from them ([0019](0019-toolchain-language-and-repo-layout.md), [0020](0020-one-schema-for-the-contract.md)). A machine is behaviour with timers, and belongs beside the contract, not in it.
+- **A five-label indicator machine.** Turned down: thinking and acting are facts the turn view machines and the board already hold, so the machine would keep a second copy of them in step. A selector reads them where they are.
 - **The turn engine as a machine.** Turned down: it is a pure function with a fixed order and its worked examples as tests ([0017](0017-turn-resolution-order.md)), and a statechart would add nothing to it.
 - **`actor-kit`, which runs XState actors in Durable Objects and syncs them to browsers.** Turned down: it is before 1.0, needs Zod, and repeats the state sync the Agents SDK already gives ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
 
@@ -107,9 +114,9 @@ The Worker's bundle size and start-up time with `xstate` were not measured.
 - "Machine event" and "machine action" go into `CONTEXT.md` with the first machine that lands in code.
 - The recovery rules of [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md) stay as written: the machines hold nothing that a restart could lose.
 
-## Open before this is accepted
+## Acceptance
 
-- **The indicator's precedence.** [0009](0009-voice-through-a-custom-flux-transcriber.md) does not say which label wins when two apply, for example hearing a new sentence while the last turn is still resolving. The selector needs that rule from the owner.
-- **The first reconnect delay.** [0023](0023-session-wire-messages-and-rejoin-history.md) doubles a delay at most `RECONNECT_ATTEMPTS` times, but [0018](0018-rule-numbers-are-named-starting-values.md) names no starting value for it. The connection machine needs that named value.
-- **Who reconnects.** The SDK's socket transports reconnect on their own ([0009](0009-voice-through-a-custom-flux-transcriber.md)). Whether the connection machine turns that off and reconnects itself, or only watches the transport and stops it, is read from `agents` 0.37.1 when the machine is built. There must be one retry loop, not two.
+This record stays `proposed` until the first machine lands. The pull request that adds that machine also adds the two packages, the folder, its lint rules and probes, and sets the status to `accepted`. Two things are still unproven until then:
+
+- **Wire messages as machine events.** The wire message schemas are not in the code yet, so no machine has been compiled against their inferred types.
 - **The Worker's side of the cost.** Bundle size and start-up time of the Worker with `xstate` are measured when the session actor is first built with a machine.
