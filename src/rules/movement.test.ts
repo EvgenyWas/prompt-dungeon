@@ -62,6 +62,35 @@ describe("move_to paths", () => {
 		]);
 	});
 
+	test("north wins a tie with east", () => {
+		const room = roomFromMap(["#####", "#..1#", "#.P.#", "#...#", "##X##"], {
+			creatures: { 1: {} },
+		});
+
+		expect(findPath(room, "player", "c1")).toEqual([[2, 1]]);
+	});
+
+	test("the nearest end tile wins, not the first one listed around the target", () => {
+		const room = roomFromMap(
+			["######", "#....#", "#P.1.#", "#....#", "###X##"],
+			{
+				creatures: { 1: {} },
+			},
+		);
+
+		expect(findPath(room, "player", "c1")).toEqual([[2, 2]]);
+	});
+
+	test("a creature cannot move to an item it holds", () => {
+		const room = roomFromMap(["######", "#P...#", "#..1.#", "###X##"], {
+			creatures: { 1: {} },
+			items: [{ id: "i3", effect: "trinket", holder: "c1" }],
+		});
+
+		expect(findPath(room, "c1", "i3")).toBeNull();
+		expect(findPath(room, "c1", "c1")).toBeNull();
+	});
+
 	test("end on a board item's own tile, the path leaving out the start tile", () => {
 		const room = roomFromMap(["#####", "#P.a#", "##X##"], {
 			items: [{ id: "i3", effect: "heal", at: "a" }],

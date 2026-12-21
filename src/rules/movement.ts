@@ -38,22 +38,28 @@ export const isBlocked = (state: RoomState, p: Position, mover: string) =>
 		(creature) => creature.id !== mover && samePosition(creature.position, p),
 	);
 
-const endTiles = (state: RoomState, target: string): Position[] => {
+const endTiles = (
+	state: RoomState,
+	mover: string,
+	target: string,
+): Position[] => {
 	if (target === "exit") return [state.exit.reservedTile];
 	const item = findRoomItem(state, target);
 	if (item?.position) return [item.position];
+	const entity = item ? holderOf(state, target)?.id : target;
+	if (entity === undefined || entity === mover) return [];
 	const anchor =
-		target === "player"
+		entity === "player"
 			? state.player.position
-			: (item ? holderOf(state, target) : findCreature(state, target))
-					?.position;
+			: findCreature(state, entity)?.position;
 	return anchor ? SEARCH_ORDER.map((d) => add(anchor, d)) : [];
 };
 
 /**
  * The breadth-first path of ADR 0006 from `mover` to the first free end tile of `target`,
  * without the start tile; `[]` when the mover already stands on an end tile, `null` when no
- * free end tile can be reached. The caller has already checked that `target` may be targeted.
+ * free end tile can be reached, the mover or target is unknown, or the target is the mover or
+ * an item it holds. The caller checks kinds and references first, so `null` there is `no_path`.
  */
 export const findPath = (
 	state: RoomState,
@@ -63,7 +69,7 @@ export const findPath = (
 	const start = moverPosition(state, mover);
 	if (!start) return null;
 	const ends = new Set(
-		endTiles(state, target)
+		endTiles(state, mover, target)
 			.filter((p) => !isBlocked(state, p, mover))
 			.map(tileKey),
 	);
@@ -96,7 +102,10 @@ export const findPath = (
 	return null;
 };
 
-/** The tiles a `step` enters, as far as free tiles allow; `null` when the first tile is blocked. */
+/**
+ * The tiles a `step` of `tiles` (already within `STEP_TILES_MIN..STEP_TILES_MAX`) enters, as far
+ * as free tiles allow; `null` when the first tile is blocked or the mover is unknown.
+ */
 export const stepPath = (
 	state: RoomState,
 	mover: string,
@@ -118,6 +127,7 @@ export const stepPath = (
 /**
  * Where a mover following `path` actually stops: the path up to the hazard tile where its
  * health reaches 0, or the whole path. `hazardEntries` are indices into the walked path.
+ * `mover` must be the player or a creature in the room.
  */
 export const walk = (state: RoomState, mover: string, path: Position[]) => {
 	let health =
@@ -171,7 +181,10 @@ export const wouldTrapPlayer = (
 		),
 	};
 	const reachable = reachableByPlayer(after);
-	const keyTile = state.items.find((item) => item.effect === "key")?.position;
+	const keyTile =
+		state.exit.obstacle === "lock"
+			? findRoomItem(state, state.exit.ref)?.position
+			: null;
 	return (
 		!reachable.has(tileKey(state.exit.reservedTile)) ||
 		(keyTile != null && !reachable.has(tileKey(keyTile)))
