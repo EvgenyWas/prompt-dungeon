@@ -48,13 +48,15 @@ describe.each([
 		name: "proposal",
 		schema: proposalJsonSchema,
 		file: "./__snapshots__/proposal.schema.json",
+		branchCount: 44,
 	},
 	{
 		name: "flat proposal",
 		schema: flatProposalJsonSchema,
 		file: "./__snapshots__/flat-proposal.schema.json",
+		branchCount: 22,
 	},
-])("$name JSON Schema", ({ schema, file }) => {
+])("$name JSON Schema", ({ schema, file, branchCount }) => {
 	test("has no reference or bound keyword", () => {
 		const present = nodes(schema).flatMap((node) =>
 			forbiddenKeys.filter((key) => key in node),
@@ -72,7 +74,7 @@ describe.each([
 
 	test("puts type first in every action", () => {
 		const branches = actionBranches(schema);
-		expect(branches.length).toBeGreaterThan(0);
+		expect(branches).toHaveLength(branchCount);
 		for (const branch of branches) {
 			expect(Object.keys(branch.properties as Node)[0]).toBe("type");
 		}
