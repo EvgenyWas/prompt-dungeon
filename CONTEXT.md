@@ -93,7 +93,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 
 - **Event log**: the per-turn records in the session actor's SQLite storage while a run is alive.
 - **Content check**: one check per stored turn and per room manifest, after the turn. It guards the record and what spectators see. A failed or late check counts as a **block** (ADR 0013).
-- **Held for review**: a run with any blocked turn, or one the owner held. Not served publicly until the owner releases it. A blocked room manifest does not hold the run, since none of its text is stored or shown (ADRs 0011, 0013).
+- **Held for review**: a run with any blocked text, a turn's or a room manifest's, or one the owner held. Not served publicly until the owner releases it (ADRs 0011, 0013).
 - **Replay**: a finished run as one versioned JSON document in R2, with its run row in D1: the run's facts, each room's seed and manifest, every stored turn in its released form with the board after it, and the statistics. No player identity, no audio. Served for 90 days from the run's date unless pinned (ADR 0011).
 - **Replay version**: the version number of the replay document. It changes when the document's shape or the tiles regenerated from a stored room seed would change; stored replays are never rewritten, and the viewer reads every version (ADR 0011).
 - **Pinned run**: an archived run the owner keeps beyond 90 days, its replay copied to `pinned/`. At most `MAX_PINNED_RUNS`; unpinning returns it to 90 days from its run's date (ADR 0011).

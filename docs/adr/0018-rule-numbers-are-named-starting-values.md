@@ -58,13 +58,13 @@ The ADR that uses each value is in brackets.
 | `MANIFEST_RETRIES` [0016] | 1 | ADR 0016 |
 | `RECENT_TURNS_IN_PROMPT` [0022] | 3, estimate | Bounds input tokens |
 | Token ceilings in / out [0022]: `PROPOSAL_TOKENS_IN` / `PROPOSAL_TOKENS_OUT`; `NARRATION_TOKENS_IN` / `NARRATION_TOKENS_OUT`; `MANIFEST_TOKENS_IN` / `MANIFEST_TOKENS_OUT`; `CHECK_TOKENS_IN` / `CHECK_TOKENS_OUT` | 2,500 / 400; 2,000 / 160; 1,500 / 700; 1,500 / 64, all estimates | Narration at most about 60 words (PRD 5.8); replaced by the measured rule of ADR 0012 |
-| `RETRY_FEEDBACK_MAX_CHARS` [0022] | 1,500, estimate | Estimate: system message about 2,500 + compact state about 1,400 + sentence 200 + 1,500 = 5,600 of the 7,500 characters `PROPOSAL_TOKENS_IN` x `PROMPT_CHARS_PER_TOKEN` allows; recent turns use the rest and are dropped first |
+| `RETRY_FEEDBACK_MAX_CHARS` [0022] | 1,500, estimate | Estimate: system message about 2,500 + compact state up to about 1,800 + sentence 200 + 1,500 = about 6,000 of the 7,500 characters `PROPOSAL_TOKENS_IN` x `PROMPT_CHARS_PER_TOKEN` allows; recent turns use the rest and are dropped first |
 | `FAILURE_DETAIL_MAX_CHARS` [0023] | 300, estimate | Enough for a few validation issues; `detail` goes into the content check, the stored record and the replay |
 | `CALLS_RESERVED_PER_TURN` [0008] | 3 | Proposal, one retry, narration |
 | `EARLY_START_CALLS_LEFT` [0007] | 4 | The early call plus the three reserved |
 | `RESERVATION_MARGIN` [0012] | 10 min | Expiry after run length plus this |
 | `MAX_PINNED_RUNS` [0011] | 10 | Several pinned, one shown |
-| `MIC_CLOCK_WRITE_INTERVAL` [0011] | 5 s of audio, estimate | Bounds the audio a crash can leave uncounted without a storage write per audio frame |
+| `MIC_CLOCK_WRITE_INTERVAL` [0011] | 5 s of audio, estimate | Bounds the audio a crash can leave unwritten without a storage write per audio frame; a restart adds this much to the clock, so it never counts low ([0008]) |
 | `ARCHIVE_RETRY_DELAY` [0011] | 60 s, estimate | A failed archive step is retried soon, without busy-looping on an outage |
 | `INSTANT_FEEDBACK_SWITCH` [0007] | 0.5 s median end-of-turn delay, estimate | Two-step feedback above it |
 | `TWO_STEP_FEEDBACK` [0007] | off | Turned on only by the stage 1 measurement against `INSTANT_FEEDBACK_SWITCH` |
