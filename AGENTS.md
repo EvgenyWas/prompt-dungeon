@@ -89,7 +89,7 @@ Refs: #12
 
 Branches and pull requests:
 
-- Work on a short-lived branch per task named `type/short-description`, for example `feat/budget-reservation`. Run the project's lint, typecheck and tests before every commit.
+- Work on a short-lived branch per task named `type/short-description`, for example `feat/budget-reservation`. Run `pnpm check` (typecheck, lint and tests) before every commit; the lefthook pre-commit hook runs it too, and CI runs it on every pull request. `pnpm format` fixes formatting.
 - A pull request title uses the same `type(scope): summary` form, since it becomes the subject of a squash merge. A breaking change in a title takes `!`; a title has no footer.
 - A pull request body has three sections: **What** (the changes, by area), **Checked** (each check run and its result) and **Known limits** (what is unverified or left out). Link the ADRs or PRD sections it implements.
 - Commit each logical change as it lands, push the branch, and open its pull request without waiting to be asked.

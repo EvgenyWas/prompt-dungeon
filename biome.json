@@ -1,0 +1,171 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": ["**", "!**/*.md", "!.claude"]
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended"
+		}
+	},
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": {
+					"level": "on",
+					"options": {
+						"groups": [
+							[
+								":BUN:",
+								":NODE:",
+								":PACKAGE_WITH_PROTOCOL:",
+								":PACKAGE:",
+								":URL:"
+							],
+							":BLANK_LINE:",
+							[":ALIAS:", ":PATH:"]
+						]
+					}
+				}
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/contract/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"*",
+											"**",
+											"!valibot",
+											"!#contract/**",
+											"!./**",
+											"**/../**"
+										],
+										"message": "src/contract/ imports only the schema library and its own files through #contract/."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/config.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["*", "**", "**/../**"],
+										"message": "src/config.ts imports nothing."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/rules/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"*",
+											"**",
+											"!#contract/**",
+											"!#config",
+											"!#rules/**",
+											"!./**",
+											"**/../**"
+										],
+										"message": "src/rules/ imports only #contract/, #config and its own files."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/app/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"*",
+											"**",
+											"!#contract/**",
+											"!#config",
+											"!#rules/layout.ts",
+											"!#rules/place.ts",
+											"!#app/**",
+											"!react",
+											"!react/**",
+											"!react-dom",
+											"!react-dom/**",
+											"!agents/**",
+											"!./**",
+											"**/../**"
+										],
+										"message": "src/app/ imports #contract/, #config, the layout generator and placer, agents client modules, React and its own files."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/server/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/../**", "#app/**"],
+										"message": "src/server/ never imports the app, and reaches other folders through an alias, never ../."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	]
+}

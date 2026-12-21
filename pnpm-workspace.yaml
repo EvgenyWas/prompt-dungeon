@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+  lefthook: false
+  workerd: true
+saveExact: true
