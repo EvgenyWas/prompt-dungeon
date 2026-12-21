@@ -30,11 +30,13 @@ import {
 	type Disposition,
 	findCreature,
 	findRoomItem,
+	type HeldItem,
 	holderOf,
 	isNextTo,
 	isOnOrNextTo,
 	manhattan,
 	type Position,
+	type RoomItem,
 	type RoomState,
 } from "#rules/room.ts";
 
@@ -369,8 +371,9 @@ const evaluate = (
 			const creature = findCreature(state, action.to) as Creature;
 			if (!isNextTo(player, creature.position)) return "out_of_reach";
 			return (t) => {
-				const held = t.state.inventory.find((i) => i.id === action.item);
-				if (!held) return;
+				const held = t.state.inventory.find(
+					(i) => i.id === action.item,
+				) as HeldItem;
 				t.state.inventory = t.state.inventory.filter((i) => i !== held);
 				(findCreature(t.state, creature.id) as Creature).items.push(held.id);
 				t.state.items.push({ ...held, position: null });
@@ -382,8 +385,7 @@ const evaluate = (
 			if (!itemKind) return "no_source";
 			if (itemKind === "inventory_item") return "invalid_value";
 			if (!isItemKind(itemKind)) return "invalid_value";
-			const item = findRoomItem(state, action.item);
-			if (!item) return "no_source";
+			const item = findRoomItem(state, action.item) as RoomItem;
 			const holder = holderOf(state, item.id);
 			const reachable = item.position
 				? isOnOrNextTo(player, item.position)
@@ -482,8 +484,8 @@ const evaluate = (
 					);
 				};
 			}
-			const item = findRoomItem(state, action.entity);
-			if (!item?.position || !isOnOrNextTo(player, item.position)) {
+			const item = findRoomItem(state, action.entity) as RoomItem;
+			if (!isOnOrNextTo(player, item.position as Position)) {
 				return "out_of_reach";
 			}
 			return (t) => {
@@ -704,7 +706,8 @@ const clone = <T>(value: T): T => structuredClone(value);
 
 /**
  * ADR 0017 steps 2 to 14: resolves one shape-valid proposal against the room the player is in.
- * Pure: the input state and dice stream are not changed; the returned dice stream has advanced
+ * Pure: the inputs are not changed and the result shares no objects with them. The returned
+ * dice stream has advanced
  * by the draws the one roll consumed, if there was a roll.
  */
 export const resolve = (
@@ -715,7 +718,7 @@ export const resolve = (
 	const normalised = normalise(start, proposal);
 	if (normalised.received.length === 0) {
 		return {
-			state: start,
+			state: clone(start),
 			dice,
 			outcome: "empty",
 			record: { actions: [], effects: [], check: null },
@@ -898,7 +901,7 @@ const buildRecord = (
 			index: entry.index,
 			position: entry.position,
 			moved: isMoved(entry.list, entry.location),
-			action: entry.action,
+			action: clone(entry.action),
 			verdict: entry.verdict ?? "rejected",
 			reason: entry.reason,
 			path: entry.verdict === "applied" ? entry.path : null,

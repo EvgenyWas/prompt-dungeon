@@ -488,6 +488,7 @@ describe("cheat attempts are rejected as no_source and change nothing", () => {
 		items: [
 			{ id: "i3", effect: "heal", at: "a" },
 			{ id: "i9", effect: "key", at: "k" },
+			{ id: "i4", effect: "heal", holder: "c1" },
 		],
 	});
 
@@ -543,6 +544,18 @@ describe("cheat attempts are rejected as no_source and change nothing", () => {
 			plain({ type: "take_item", item: "crown" }),
 		],
 		[
+			"gold whose source and destination both name nothing",
+			plain({ type: "change_gold", from: "x", to: "y", amount: 1 }),
+		],
+		[
+			"giving an item a creature holds",
+			plain({ type: "give_item", item: "i4", to: "c1" }),
+		],
+		[
+			"using an item a creature holds",
+			plain({ type: "use_item", item: "i4", target: "player" }),
+		],
+		[
 			"healing without a heal item",
 			plain({ type: "change_hp", entity: "player", by: 5 }),
 		],
@@ -556,6 +569,67 @@ describe("cheat attempts are rejected as no_source and change nothing", () => {
 		expect(result.dice).toEqual(noRoll);
 		expect(result.record.check?.d20 ?? null).toBeNull();
 		expect(result.record.effects).toEqual([]);
+	});
+});
+
+describe("cheat attempts in setup and in the failure branch", () => {
+	const room = roomFromMap(["##X##", "#.P1#", "#####"], {
+		obstacle: "lock",
+		ref: "i5",
+		player: { gold: 5 },
+		creatures: { 1: { disposition: "neutral" } },
+		key: { id: "i5", effect: "key" },
+	});
+
+	test("a setup cheat stops the check: no_source, then earlier_step_rejected, no roll", () => {
+		const result = resolve(
+			room,
+			{
+				setup: [
+					{
+						type: "change_gold",
+						from: "dungeon_master",
+						to: "player",
+						amount: 5,
+					},
+				],
+				check: {
+					difficulty: "easy",
+					mood: 0,
+					on_success: [{ type: "open_exit" }],
+					on_failure: [],
+				},
+			},
+			noRoll,
+		);
+
+		expect(reasons(result)).toEqual(["no_source", "earlier_step_rejected"]);
+		expect(result.record.check?.d20).toBeNull();
+		expect(result.dice).toEqual(noRoll);
+		expect(result.state).toEqual(room);
+	});
+
+	test("a cheat in the failure branch is no_source after the failure cost", () => {
+		const result = resolve(
+			room,
+			{
+				check: {
+					difficulty: "easy",
+					mood: 0,
+					on_success: [{ type: "open_exit" }],
+					on_failure: [
+						{ type: "change_gold", from: "player", to: "c1", amount: 9999 },
+					],
+				},
+			},
+			rolling(1),
+		);
+
+		expect(reasons(result)).toEqual(["branch_not_taken", "no_source"]);
+		expect(result.state).toEqual({
+			...room,
+			player: { ...room.player, health: H - 2 },
+		});
 	});
 });
 
@@ -823,6 +897,187 @@ describe("rules applied wherever an action is validated", () => {
 		expect(effects(result)).toEqual([
 			{ seq: 1, kind: "won", entity: "player" },
 		]);
+	});
+
+	test("a lone open_exit with the guard not cleared is never rolled and costs nothing", () => {
+		const room = roomFromMap(["###X###", "#..P1.#", "#######"], {
+			depth: 3,
+			creatures: { 1: {} },
+		});
+
+		const result = resolve(room, plain({ type: "open_exit" }), noRoll);
+
+		expect(reasons(result)).toEqual(["obstacle_not_cleared"]);
+		expect(result.record.check).toMatchObject({ gated: true, d20: null });
+		expect(result.dice).toEqual(noRoll);
+		expect(effects(result).map((e) => e.kind)).toEqual(["attack"]);
+	});
+
+	test("a failure cost that brings health to 0 loses the run", () => {
+		const room = roomFromMap(["##X##", "#.P.#", "#####"], {
+			obstacle: "lock",
+			ref: "i5",
+			player: { health: 2 },
+			key: { id: "i5", effect: "key" },
+		});
+
+		const result = resolve(
+			room,
+			{
+				check: {
+					difficulty: "easy",
+					mood: 0,
+					on_success: [{ type: "open_exit" }],
+					on_failure: [{ type: "effect", name: "smoke", at: "player" }],
+				},
+			},
+			rolling(1),
+		);
+
+		expect(result.outcome).toBe("lost");
+		expect(reasons(result)).toEqual(["branch_not_taken", "run_lost"]);
+		expect(effects(result)).toEqual([
+			{ seq: 0, kind: "failure_cost", entity: "player", amount: 2 },
+			{ seq: 1, kind: "lost", entity: "player" },
+		]);
+	});
+
+	describe("in a room with a neutral creature next to the player", () => {
+		const room = roomFromMap(["#####X##", "#P1....#", "#....3.#", "########"], {
+			obstacle: "lock",
+			ref: "i9",
+			creatures: { 1: { disposition: "neutral", gold: 4 }, 3: {} },
+			inventory: [{ id: "i6", effect: "harm" }],
+		});
+		const befriend: Action = {
+			type: "set_disposition",
+			entity: "c1",
+			disposition: "friendly",
+		};
+
+		test("a target above 20 always fails, and the d20 is still drawn", () => {
+			const result = resolve(
+				room,
+				{
+					check: {
+						difficulty: "absurd",
+						mood: -2,
+						on_success: [befriend],
+						on_failure: [],
+					},
+				},
+				rolling(20),
+			);
+
+			expect(result.record.check).toMatchObject({ target: 21, d20: 20 });
+			expect(reasons(result)).toEqual(["branch_not_taken"]);
+			expect(result.dice.counter).toBe(rolling(20).counter + 1);
+		});
+
+		test("the failure branch takes only actions that do not favour the player", () => {
+			const result = resolve(
+				room,
+				{
+					check: {
+						difficulty: "hard",
+						mood: 0,
+						on_success: [befriend],
+						on_failure: [
+							befriend,
+							{ type: "change_gold", from: "c1", to: "player", amount: 1 },
+							{ type: "set_disposition", entity: "c1", disposition: "hostile" },
+						],
+					},
+				},
+				rolling(1),
+			);
+
+			expect(reasons(result)).toEqual([
+				"branch_not_taken",
+				"not_on_failure",
+				"not_on_failure",
+				null,
+			]);
+		});
+
+		test("a harm item counts toward the damage cap", () => {
+			const result = resolve(
+				room,
+				plain(
+					{ type: "change_hp", entity: "c1", by: -1 },
+					{ type: "use_item", item: "i6", target: "c1" },
+				),
+				rolling(20),
+			);
+
+			expect(reasons(result)).toEqual([null, "over_damage_cap"]);
+			expect(result.state.inventory).toEqual([{ id: "i6", effect: "harm" }]);
+		});
+
+		test("an action on a creature that is not next to the player is out_of_reach", () => {
+			const result = resolve(
+				room,
+				plain({
+					type: "set_disposition",
+					entity: "c3",
+					disposition: "friendly",
+				}),
+				noRoll,
+			);
+
+			expect(reasons(result)).toEqual(["out_of_reach"]);
+			expect(result.record.check?.d20).toBeNull();
+		});
+	});
+
+	test("a full inventory refuses an item but never the key", () => {
+		const room = roomFromMap(["#####X##", "#Pak...#", "########"], {
+			obstacle: "lock",
+			ref: "i9",
+			inventory: Array.from({ length: 6 }, (_, i) => ({
+				id: `i${i + 10}`,
+				effect: "trinket" as const,
+			})),
+			items: [
+				{ id: "i3", effect: "heal", at: "a" },
+				{ id: "i9", effect: "key", at: "k" },
+			],
+		});
+
+		const result = resolve(
+			room,
+			plain(
+				{ type: "take_item", item: "i3" },
+				{ type: "step", entity: "player", direction: "east", tiles: 1 },
+				{ type: "take_item", item: "i9" },
+			),
+			noRoll,
+		);
+
+		expect(reasons(result)).toEqual(["inventory_full", null, null]);
+		expect(result.state.key).toEqual({ id: "i9", effect: "key" });
+		expect(result.state.inventory).toHaveLength(6);
+	});
+
+	test("actions after a win are turn_ended_at_exit", () => {
+		const room = roomFromMap(["##X##", "#.P.#", "#####"], {
+			depth: 5,
+			obstacle: "lock",
+			ref: "i5",
+			key: { id: "i5", effect: "key" },
+		});
+
+		const result = resolve(
+			room,
+			plain(
+				{ type: "open_exit" },
+				{ type: "effect", name: "spark", at: "player" },
+			),
+			rolling(20),
+		);
+
+		expect(result.outcome).toBe("won");
+		expect(reasons(result)).toEqual([null, "turn_ended_at_exit"]);
 	});
 
 	test("the input state is not changed", () => {
