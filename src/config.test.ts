@@ -219,8 +219,8 @@ describe("balance tests of ADR 0018", () => {
 
 // The careful run of ADR 0018 T2: each sentence walks and makes one roll; guard rooms befriend,
 // then open; lock rooms open with the key; rooms 1-4 are guard or lock with equal chance and the
-// last room is a guard; a hazard lies on the walk in half the rooms; a heal is used only when the
-// next failure could end the run.
+// last room is a guard; a hazard lies on the walk in half the rooms; a heal is used when a loss of
+// health would otherwise end the run.
 function playCarefulRun(start: DiceStream) {
 	let stream = start;
 	let health: number = config.PLAYER_MAX_HP;
