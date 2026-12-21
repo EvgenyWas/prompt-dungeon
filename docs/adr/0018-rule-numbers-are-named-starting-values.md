@@ -70,6 +70,9 @@ The ADR that uses each value is in brackets.
 | Flux `eager_eot_threshold` / `eot_threshold` [0009] | 0.5 / 0.7 | ADR 0009 starting values |
 | Call 1 speed bar / call 2 first token [0014] | 2.0 s median and 4.0 s p95 / 1.5 s median, estimates | Keeps the first step under 3 s |
 | `RESERVATION_GATE` [0012] | 0.30 US dollars a run, estimate | At least about 33 runs a month |
+| `EXPIRY_REPORT_DEADLINE` [0012] | 10 s, estimate | An actor that does not answer by then is settled in full |
+| `PRICES` [0012] | The list prices of the models in use, per million tokens in / out, and the Flux price per audio minute, as in the research note | Copied from the Workers AI pricing page; a price change is a config change |
+| `PROMPT_CHARS_PER_TOKEN` [0022] | 3, estimate | English text and JSON average more characters per token than this, so a prompt within it stays under its input ceiling |
 | Run caps [PRD 8.3] | 60 turns, 200 calls, 10 min audio, 20 min, 2 runs a day, 20 spectators, 200 characters, 60 s silence, 1 / 10 US dollars | Fixed by PRD 8.3 |
 | `NEVER_CONNECTED` | 2 min | Fixed by PRD 5.4 |
 | `REPLAY_RETENTION_DAYS` | 90 | Fixed by PRD 8.2 |

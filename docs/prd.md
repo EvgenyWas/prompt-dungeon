@@ -134,7 +134,7 @@ Behaviour at the edges:
 
 ### 5.4 A run
 
-A **run** is one play session: about five generated rooms, ending in a final encounter, lasting 5 to 10 minutes.
+A **run** is one play session: about five rooms, the first hand-written and the rest generated, ending in a final encounter, lasting 5 to 10 minutes.
 
 1. An approved player starts a run and is in the first room, at full health with a small fixed starting kit.
 2. They talk their way through it. Opening a room's exit puts them in the next room in the same turn.
@@ -147,13 +147,15 @@ A **run** is one play session: about five generated rooms, ending in a final enc
 | Clock | Limit |
 |---|---|
 | Counted turns | 60 |
-| Open microphone | 10 minutes |
+| Microphone audio received by the server | 10 minutes |
 | Time since the run was created | 20 minutes |
 | Language-model calls, including those of uncounted turns | 200 |
 
-- **Counted turns.** A turn is counted when its proposal was not empty. Empty proposals and failed turns (section 6.3) are not counted.
-- **Model calls.** The 200 covers proposal calls with their retries and discarded early starts, narration calls, and room-content calls with their retries, for counted and uncounted turns alike. Content checks are not in it; they are bounded at one per stored turn and one per room.
-- **Microphone.** The run ends the moment the microphone limit is reached, not at the next turn.
+The turn and model-call clocks end the run between turns: the turn that reaches the limit is applied and narrated, and no new turn starts. The microphone clock and the 20-minute clock end it at once.
+
+- **Counted turns.** A turn is counted when its proposal was not empty. Empty proposals and failed turns (section 6.3) are not counted. The 60th counted turn is applied and narrated, and then the run ends.
+- **Model calls.** The 200 covers proposal calls with their retries and discarded early starts, narration calls, and room-content calls with their retries, for counted and uncounted turns alike. A new turn starts only if enough calls remain for its proposal, one retry and its narration; otherwise the run ends. A room's content is generated only if that many calls would still remain after it and its retry; otherwise a hand-written room is used. Content checks are not in the 200; they are bounded at one per stored turn and one per room.
+- **Microphone.** The clock counts the seconds of audio the server receives while the microphone is open. The run ends the moment the limit is reached, not at the next turn.
 - **Never connected.** A run nobody connects to within 2 minutes of creation ends as a timeout.
 
 **Leaving.** Dropping out pauses nothing. The player can rejoin while the run is alive. A player can end their own run; it ends as a timeout. There is no "abandoned" status: a run the player left ends by timeout.
@@ -281,7 +283,7 @@ Code generates each room's layout; the model generates its content.
 - **Layout.** Walls, floor and exit are generated from a seed, so maps are always valid and a run is reproducible.
 - **Content.** Each room has a theme, an intro line, one to three creatures, one to three items, one hazard, and the obstacle at its exit. A creature has a name, a role tag, a sprite, a disposition, a line of personality, a health tier and the gold it carries. An item has a name, a sprite and an effect from a fixed list. The hazard comes from a catalogue.
 - **Always winnable.** The server places the content and guarantees a walkable path from the room's entry to every item, to a tile next to every creature, and to the tile next to the exit.
-- **Never waits.** The next room's content is generated while the player is still in the current room. If it is not ready, or it fails validation or the content check, a hand-written room from a small pool is used at once. A run never blocks on generation.
+- **Never waits.** The first room of every run is hand-written, from a small pool, so a run starts without waiting for a model. Each later room's content is generated while the player is still in the room before it. If it is not ready, or it fails validation or the content check, a hand-written room from the same pool is used at once. A run never blocks on generation.
 
 ### 7.2 What a sentence can do
 
@@ -374,7 +376,7 @@ The budget is 10 US dollars a month of model and transcription usage, with a str
 | Runs per approved player per day | 2 |
 | Counted turns per run | 60 |
 | Language-model calls per run | 200 |
-| Open microphone per run | 10 minutes |
+| Microphone audio received per run | 10 minutes |
 | Run length | 20 minutes |
 | Microphone auto-pause | After 60 seconds of silence |
 | Typed line length | 200 characters |

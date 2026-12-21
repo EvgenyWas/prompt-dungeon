@@ -18,7 +18,10 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Turn**: one spoken sentence or one typed line. A turn is **resolving** from the confirmed end of the sentence, the moment a typed line is sent, or the moment a queued sentence leaves the queue, until its actions are applied or it is abandoned after 10 seconds.
 - **Counted turn**: a turn whose proposal was not empty: it held an action in at least one list. Only counted turns count towards the 60-turn limit and trigger world rules.
 - **Shrug**: a failed turn: the proposal failed twice or ran out of time. Nothing changes and the turn is not counted.
-- **Run clocks**: the limits that end a run as a timeout: 60 counted turns, 10 minutes of open microphone, 20 minutes since creation, 200 model calls.
+- **Run clocks**: the limits that end a run as a timeout. 60 counted turns and the call ceiling end it at a turn boundary; 10 minutes of microphone audio received and 20 minutes since creation end it at once (ADR 0008).
+- **Turn boundary**: the moment a turn's state is committed and its narration call, if any, has started, or it shrugs, comes back empty or is abandoned. The turn and call clocks are checked only there, before the next sentence starts (ADR 0008).
+- **Call ceiling**: the 200 model calls a run may make. A turn starts only if `CALLS_RESERVED_PER_TURN` calls are left for its proposal, one retry and its narration, and a room-content call only if that many would still be left after it and its retries (ADRs 0008, 0022).
+- **Creation order**: the fixed steps that start a run: the Worker mints the run identifier, reserves with the budget object, then initialises the session actor, which places a fallback room as room 1. A failed initialisation releases the money but not the player's daily run (ADR 0008).
 - **Run seed**: the one random 64-bit value drawn when a run is created. Every other random value in the run is derived from it. Server-only while the run is live (ADR 0021).
 - **Room seed**: the seed of one room, derived from the run seed by the room's depth. With the room manifest it fixes the layout, the placement and the identifiers (ADR 0021).
 - **Dice stream**: the sequence of random values every d20 of a run is drawn from, derived from the run seed (ADR 0021).
@@ -60,7 +63,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Entry tile**: the floor tile where the player is placed on arriving in a room. Never holds a hazard, a creature or an item (ADR 0016).
 - **Reserved exit tile**: the one floor tile next to the exit. Movement to the exit ends there, nothing is placed on it, and a creature may not stop on it (ADRs 0006, 0016).
 - **Room manifest**: the room content the model returns in a fixed JSON shape: theme, intro line, creatures, items, hazard and exit obstacle (ADR 0016).
-- **Fallback room**: a hand-written manifest from a small pool, used when a generated one is late, invalid or blocked.
+- **Fallback room**: a hand-written manifest from a small pool. Room 1 of every run is one; a later room uses one when its generated manifest is late, invalid or blocked, or when the call ceiling leaves no room for the call (ADR 0016).
 - **Exit obstacle**: a **guard** (a creature that must be defeated, bribed, befriended or lured away) or a **lock** (an item that is the **key**).
 - **Final guardian**: the guard of the final room's exit.
 - **Catalogue**: a fixed list the model picks from by identifier: sprites, hazards, item effects, curses.
@@ -75,7 +78,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 ## Budget
 
 - **Budget object**: the single Durable Object that counts the month's and the day's usage and decides whether a run may start (ADR 0012).
-- **Reservation**: a run's worst-case cost, reserved when it starts. A run the remainder cannot cover does not start.
+- **Reservation**: a run's worst-case cost, computed from its caps and the per-call token ceilings and reserved with the budget object before the session actor is initialised. It also counts the player's daily run, which is never given back. A run the remainder cannot cover does not start (ADR 0012).
 - **Settlement**: the actual cost, counted at list price when the run ends; the unused part of the reservation is released.
 - **On strike**: the state when a site-wide cap is reached or the remaining budget cannot cover one more run. No new run starts.
 

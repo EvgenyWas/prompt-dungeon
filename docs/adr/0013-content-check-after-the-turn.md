@@ -26,5 +26,5 @@ The check is a direct call to `@cf/meta/llama-guard-3-8b` on Workers AI.
 
 - The player sees their own text and the live narration unchecked. Only the record and the audience are guarded.
 - Spectators receive a turn's text after its check ([0010](0010-spectators-see-the-board-live-and-text-after-the-check.md)).
-- Content checks are outside a run's 200-call cap. They are bounded at one per stored turn and one per manifest.
+- Content checks are outside a run's 200-call cap, but bounded by it: there is one per stored turn and one per manifest that passes validation, and each follows a model call of its own, the turn's proposal call or the manifest call. A run therefore makes at most as many checks as its call cap, which is what the reservation counts ([0012](0012-budget-reserve-and-settle.md)).
 - A false flag holds a run for review until the owner releases it, so the false-flag rate matters and is measured in stage 1.
