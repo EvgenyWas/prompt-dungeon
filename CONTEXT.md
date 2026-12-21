@@ -23,6 +23,10 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Room seed**: the seed of one room, derived from the run seed by the room's depth. With the room manifest it fixes the layout, the placement and the identifiers (ADR 0021).
 - **Dice stream**: the sequence of random values every d20 of a run is drawn from, derived from the run seed (ADR 0021).
 - **Draw counter**: the index of the next unused value of the dice stream; the only stored dice state (ADR 0021).
+- **Instant feedback**: the transcript locking and the character showing intent the moment the end of a sentence is confirmed, before any model call returns (ADR 0007).
+- **Tentative intent**: the withdrawable instant feedback shown on Flux's early "probably finished" event, only when two-step feedback is on (ADR 0007).
+- **Early start**: starting the proposal call on the early "probably finished" event and discarding it if the player keeps talking. Off unless stage 1 demands it (ADR 0007).
+- **Microphone clock**: the seconds of audio the session actor has received on the voice socket in a run, counted by the server (ADR 0009).
 
 ## The contract
 
@@ -81,6 +85,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Content check**: one check per stored turn and per room manifest, after the turn. It guards the record and what spectators see. A failed or late check counts as a **block** (ADR 0013).
 - **Held for review**: a run with any blocked text. Not served publicly until the owner releases it.
 - **Replay**: a finished run's event log as one JSON file in R2, indexed in D1. Kept 90 days unless pinned (ADR 0011).
+- **Released text**: a turn's text after its content check, with blocked text replaced. The only form of turn text a spectator, a replay or the archive receives (ADR 0023).
 - **Demo**: the replay the owner pinned to the landing page.
 - **Inspector**: the drawer that shows the contract at work for each turn: timings, raw proposal, verdicts, roll and failures.
 - **Scrubber**: the view-only slider that steps the board back through earlier turns.
@@ -90,3 +95,6 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 
 - **Environment**: where the Worker runs with its own values: production, the one deployed Worker, or local, the dev server and the tests with simulated storage. Both read one Wrangler file (ADR 0027).
 - **Session cookie**: the signed, HttpOnly cookie `session` that carries a signed-in visitor's GitHub identifier and its expiry, and nothing else (ADR 0024).
+- **State socket**: a browser's WebSocket to the session actor that carries state sync, wire messages and typed lines. The player and every spectator have one (ADR 0023).
+- **Voice socket**: the player's second WebSocket to the session actor, carrying only the SDK's voice protocol: audio in, call status and the interim transcript out (ADR 0009).
+- **Wire message**: one typed JSON message the session actor sends on a state socket about a turn, a room or the run's end, defined once in the shared contract module (ADR 0023).

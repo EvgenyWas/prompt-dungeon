@@ -199,7 +199,7 @@ Latency is the primary showcase.
 | Moment | Requirement |
 |---|---|
 | Spoken words appear on screen | 0.5 s behind speech median, 1 s at the 95th percentile |
-| Something visible after the player stops speaking: the transcript locks and the character shows intent | About 0.5 s |
+| Something visible after the player stops speaking: the transcript locks and the character shows intent, on the confirmed end of the sentence | About 0.5 s median, measured from the end of speech. If confirming the end takes longer at the median, a tentative intent shows first, on the earlier sign that the sentence has probably ended ([ADR 0007](adr/0007-one-sentence-per-turn-early-start-by-measurement.md)) |
 | Character's first step after the player stops speaking | Aim 1.5 s median. Ceiling 3 s median, 5 s at the 95th percentile |
 | Narration starts typing after the board reacts | 2 s median, 4 s at the 95th percentile |
 
@@ -246,7 +246,7 @@ The rule behind every turn: the model proposes, the server decides.
 ### 6.1 The steps
 
 1. **Speech.** The player speaks. The words are transcribed as they are spoken and shown to the player only.
-2. **End of sentence.** When the end of the sentence is confirmed, the transcript locks, the character shows intent, and the turn starts resolving. Nothing is ever applied before that point.
+2. **End of sentence.** When the end of the sentence is confirmed, the transcript locks, the character shows intent, and the turn starts resolving. Nothing is ever applied before that point. Stage 1 measures how long confirming the end takes; if its median is too slow for instant feedback, a tentative intent shows when the sentence has probably ended and is withdrawn if the player keeps talking.
 3. **Proposal.** The model receives a compact view of the current state, the last few turns, and the sentence. It returns a proposal: typed actions from the fixed list, with a dice check and its success and failure outcomes where one is needed. It returns no prose.
 4. **Decision.** The server walks first and rolls at most once. It applies, one at a time, the actions that come before the first one needing a dice check, then, if any action needs one, rolls the one check itself and applies the outcome the roll chose. Each action is checked against the rules and against the state the previous one left, then applied or rejected. The turn ends when the exit opens; if it does not open, hostile creatures next to the player attack (section 7.7).
 5. **The board moves.** Every connected browser plays the applied actions in order.

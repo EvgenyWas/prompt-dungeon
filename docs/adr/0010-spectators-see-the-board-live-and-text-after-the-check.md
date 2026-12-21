@@ -1,6 +1,6 @@
 ---
 status: accepted
-date: 2026-12-10
+date: 2026-12-21
 ---
 
 # Spectators see the board live and the text after the content check
@@ -11,8 +11,9 @@ This lets one content check serve both the stored record and the live audience, 
 
 ## How
 
-- **Read-only.** Spectator connections are marked read-only with `shouldConnectionBeReadonly`. That blocks only state writes and callable methods.
-- **Explicit guard.** The SDK appears to buffer audio from any connection before any check, so the actor also ignores audio and turn messages from every connection that is not the player's, in addition to `beforeCallStart`. This was read from the SDK source and is to be confirmed when building.
+- **Read-only.** Spectator connections are marked read-only with `shouldConnectionBeReadonly`. That blocks state writes, and a callable method only when it writes state.
+- **Explicit guard.** Read-only marking does not stop a spectator from starting a call or sending a typed line. The voice module handles `start_call` from any connection before app code runs, and starts keeping that connection's audio from then until `beforeCallStart` answers; audio from a connection with no call is dropped. So `beforeCallStart` refuses every connection but the player's voice socket, and `sayLine` checks its caller before anything else ([0009](0009-voice-through-a-custom-flux-transcriber.md), [0023](0023-session-wire-messages-and-rejoin-history.md); read in the `agents` 0.37.1 source).
+- **Per-connection text.** Turn text goes to each connection with its own send, outside state sync, which the Agents documentation describes as supported.
 - **Never sent.** The live transcript in progress is never sent to spectators.
 - **Cap.** At most 20 spectators per run.
 - **End of run.** When a run ends, for any reason, its spectator connections are closed and the spectator link shows the replay.

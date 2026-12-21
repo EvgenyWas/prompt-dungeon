@@ -1,0 +1,139 @@
+---
+status: accepted
+date: 2026-12-21
+---
+
+# Turn text travels as typed wire messages on the state socket; spectators get it only after the content check
+
+Everything the session actor tells a browser about a turn, other than the board, is a **wire message**: one JSON text frame on the state socket, one member of a discriminated union in the shared contract module ([0020](0020-one-schema-for-the-contract.md)). The board travels through state sync ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)) and the live transcript through the voice protocol of the `agents` SDK ([0009](0009-voice-through-a-custom-flux-transcriber.md)). A browser sends a typed line by calling one method. The player receives turn text as it is produced; a spectator receives it only after the turn's content check, with blocked text replaced ([0010](0010-spectators-see-the-board-live-and-text-after-the-check.md), [0013](0013-content-check-after-the-turn.md)). On connect, the player gets the released history plus their own unreleased text, and a spectator the released history only.
+
+## The two sockets
+
+| Socket | Opened with | Carries |
+|---|---|---|
+| State socket (`?socket=state`), player and spectators | `useAgent` from `agents/react`, with `query: { socket: "state" }` | State sync frames, the wire messages below, and calls to `sayLine` |
+| Voice socket (`?socket=voice`), player only | `VoiceClient` from `agents/voice/client`, with `query: { socket: "voice" }` | The SDK's voice protocol only: binary PCM and the call messages in, call status, the interim transcript and voice errors out |
+
+- How the Worker authorises each socket and how the actor tells player from spectator is in [0024](0024-sign-in-session-and-connection-authorisation.md).
+- The actor's `shouldSendProtocolMessages` returns `false` for a voice socket, so no state frame goes there. The actor never sends a wire message on a voice socket, and ignores any text frame on it that is not part of the voice protocol.
+- The voice module answers every new connection with its `welcome` and `status` frames, state sockets included. The app ignores every frame on the state socket whose `type` does not start with `game.`, apart from the SDK's own state and call frames.
+
+## Server to client
+
+Every wire message is a JSON object whose `type` starts with `game.`. Every message about a turn carries that turn's `turnId`.
+
+| `type` | Player | Spectator | Sent when |
+|---|---|---|---|
+| (voice protocol) `transcript_interim` | live, voice socket | never | Flux sends interim text ([0009](0009-voice-through-a-custom-flux-transcriber.md)) |
+| `game.hello` | on connect | on connect | First, on every new state socket |
+| `game.history` | on connect: released, plus own unreleased | on connect: released only | Right after `game.hello` |
+| `game.tentative_intent`, `game.tentative_reverted` | live, only with two-step feedback | never | Flux's early "probably finished" event, and its retraction ([0007](0007-one-sentence-per-turn-early-start-by-measurement.md)) |
+| `game.turn_locked` | live | never | The end of a sentence is confirmed, or a typed line is accepted |
+| `game.turn_record` | live | never | The turn is committed or abandoned ([0017](0017-turn-resolution-order.md) step 15) |
+| `game.narration_chunk`, `game.narration_end` | live | never | Narration streams, and ends |
+| `game.canned_line` | live | never | The server picks a canned line in place of narration |
+| `game.turn_released` | never | after the content check, blocked text replaced | The turn's content check finishes |
+| `game.room_intro` | live | live | A room is entered; its text was checked before it loaded |
+| `game.run_ended` | live | live | The server records the outcome |
+
+**Fields.** Types are TypeScript notation; every object is strict.
+
+- `game.hello`: `schemaVersion: number`, `seat: "player" | "spectator"`, `runStatus: "created" | "active" | "ended"`.
+- `game.history`: `entries: HistoryEntry[]`, oldest first (below).
+- `game.tentative_intent`: `text: string`, the transcript of the early event. `game.tentative_reverted`: no fields.
+- `game.turn_locked`: `turnId: number`, `source: "voice" | "typed"`, `text: string`, `queued: boolean`, `replaces: number | null` (the `turnId` of a waiting sentence this one replaced).
+- `game.turn_record`: `record: TurnRecord`.
+- `game.narration_chunk`: `turnId`, `seq: number` (0, 1, 2 and so on per turn), `text: string`.
+- `game.canned_line`: `turnId`, `reason: "shrug" | "narration_failed" | "narration_late"`, `text: string`.
+- `game.narration_end`: `turnId`, `status: "complete" | "closed" | "canned"`, `model: string | null`, `firstWordMs: number | null`.
+- `game.turn_released`: `turn: ReleasedTurn`.
+- `game.room_intro`: `depth: number` (1 to `ROOMS_PER_RUN`), `text: string`.
+- `game.run_ended`: `outcome: "won" | "lost" | "timeout"`, `cause: "won" | "lost" | "turns" | "microphone" | "run_clock" | "model_calls" | "never_connected" | "ended_by_player" | "ended_by_owner" | "revoked" | "deleted"`, `stats: { turns: number, gold: number, cheatAttempts: number }`.
+
+**`TurnRecord`** is the wire form of the turn record of [0017](0017-turn-resolution-order.md), which defines every verdict, reason code and server effect; nothing here redefines them.
+
+- `turnId: number`: assigned at the lock, from 1, for every locked sentence or typed line; a replaced waiting sentence uses one up. `turnNumber: number | null`: the counted-turn number, `null` when not counted.
+- `source`, `text`: as in `game.turn_locked`.
+- `outcome: "resolved" | "exit_opened" | "won" | "lost" | "shrug" | "empty"`.
+- `proposal: string | null`: the model's last answer exactly as received, `null` when no answer came.
+- `actions: { seq, location: "actions" | "setup" | "on_success" | "on_failure", index, position: number | null, moved: boolean, action: object, verdict: "applied" | "rejected", reason: ReasonCode | null, path: [number, number][] | null }[]`, one entry per action of the original proposal.
+- `effects: { seq, kind: "hazard" | "failure_cost" | "attack" | "defeat" | "transition" | "won" | "lost", entity: string | null, amount: number | null, pathIndex: number | null }[]`. `seq` orders actions and effects together, in the order they happened.
+- `check: { difficulty: Difficulty, mood: number, proposedDifficulty: Difficulty, proposedMood: number, serverAdded: boolean, gated: boolean, target: number, d20: number | null } | null`, where `Difficulty` is the contract's picklist and the proposed values are the model's before the clamp and the raise; `d20` is `null` when there was no roll. `seq`, `index` and `pathIndex` are numbers.
+- `attempts: number`, `failures: { attempt: number, kind: "shape" | "deadline" | "call_error", detail: string }[]`, `earlyStart: "off" | "used" | "discarded"`, `model: string | null`, `timings: { proposalMs: number | null, resolveMs: number }` from the turn's start.
+
+**`ReleasedTurn`**: `record: TurnRecord`, `narration: string` (the whole narration, or the canned line that replaced it), `blocked: boolean`. When the content check blocked the turn, the copy is redacted before it leaves the actor: `text` and `narration` are the replacement canned line, `proposal` is `null`, each `action` is reduced to `{ type }`, and each failure's `detail` is empty. Board facts already shown live (paths, effects, the roll) stay.
+
+**`HistoryEntry`** is one of:
+
+- `{ kind: "intro", depth, text }` for each room entered;
+- `{ kind: "turn", turn: ReleasedTurn }` for the last `HISTORY_TURNS_ON_CONNECT` ([0018](0018-rule-numbers-are-named-starting-values.md)) released turns;
+- player only, `{ kind: "pending", turnId, stage: "queued" | "resolving" | "narrating" | "checking", text, record: TurnRecord | null, narration: string, narrationSeq: number }` for each of their turns not yet released, unredacted. `narrationSeq` is the number of chunks already folded into `narration`.
+
+An empty proposal is never stored, so it is in no history and never reaches a spectator; the player gets its `game.turn_record` live.
+
+## Client to server
+
+- **`sayLine(text: string): { turnId: number }`**, a `@callable` method on the actor, sent over the state socket. Before anything else it checks that the calling connection is the player's state socket, because read-only marking blocks a callable only when it writes state. `text` is trimmed and must hold 1 to 200 Unicode code points (PRD 8.3). The method enqueues the line as a turn, sends `game.turn_locked`, and returns. It never waits for the turn.
+- **Voice protocol**, on the voice socket only: `start_call`, `end_call`, binary PCM frames, and the client's `hello`, `start_of_speech`, `end_of_speech` and `interrupt`, which the game ignores. Who may start a call is in [0009](0009-voice-through-a-custom-flux-transcriber.md).
+- Nothing else. State writes from a browser are rejected ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)); ending or deleting a run are Worker routes ([0025](0025-run-identifiers-routes-and-object-naming.md)).
+
+`sayLine` rejects with an error whose message is one code: `not_player`, `run_not_active`, `empty_line` or `line_too_long`. Only the caller receives it.
+
+## Order within one turn
+
+On the player's state socket, which delivers in order:
+
+1. `game.tentative_intent`, and `game.tentative_reverted` if the player keeps talking, any number of times, with two-step feedback only.
+2. `game.turn_locked`.
+3. The committed state, if the turn changed it, then `game.turn_record`, sent in one synchronous step. For a queued turn this happens after the previous turn's record, since the queue releases at that point.
+4. `game.room_intro`, when the exit opened.
+5. `game.narration_chunk` messages, then `game.narration_end`; or `game.canned_line`, then `game.narration_end` with `canned`. A shrug and a late or failed narration take the second form; an empty proposal has neither, since no narration call is made.
+6. `game.run_ended`, whenever the outcome is recorded, possibly between narration chunks. The last turn's narration and release still follow.
+
+The next turn's messages may interleave with this turn's narration; `turnId` tells them apart. The interim transcript runs on the voice socket alongside. A spectator receives one `game.turn_released` per stored turn, in turn order, after that turn's check.
+
+**When a message is missing**, the browser does not wait forever:
+
+- No `game.turn_record` within `TURN_RESOLVE_LIMIT` plus `CLIENT_GRACE` of the turn's start (its lock, or the previous record for a queued turn): the browser shows a shrug line of its own and marks the turn lost. A record that arrives later replaces it.
+- No `game.narration_end` within `NARRATION_MAX` plus `CLIENT_GRACE` of the record: the browser closes the narration with what it has.
+- The server is bound to send them: a turn that hangs is abandoned as a shrug at `TURN_RESOLVE_LIMIT`, and narration ends at `NARRATION_MAX` ([0017](0017-turn-resolution-order.md), [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md)).
+
+## Connect and rejoin
+
+- On every new state socket the actor sends `game.hello` and `game.history` in one synchronous step of `onConnect`, then, if the run has ended, `game.run_ended`. Every later message goes to whichever connections hold their seats at the time it is sent, so a rejoining player misses nothing and receives nothing twice: a narration chunk whose `seq` is below the pending entry's `narrationSeq` is dropped.
+- A player who reloads mid-narration gets the turn as a `pending` entry at stage `narrating`, with the narration so far, and the rest arrives as chunks. A turn still resolving arrives as `resolving`, and its `game.turn_record` follows.
+- A spectator who joins mid-turn sees the board at once and the turn's text when it is released.
+- The browser reconnects automatically after a dropped socket and rebuilds the text panes from `game.history`.
+
+## Seats and close codes
+
+- The player holds one seat per socket kind. A newer state socket or voice socket from the player takes that seat, and the actor closes the older one with `4409`, which also ends any call on it.
+- Spectators share at most 20 seats (PRD 8.3); one more is closed with `4429`.
+- While a live run is held for review, spectator sockets are closed and new ones refused with `4451`; the player keeps playing. A block holds the run ([0013](0013-content-check-after-the-turn.md)), so the blocked turn's `game.turn_released` is not sent: spectators are closed instead, and the redacted form reaches only the log, the replay and a rejoining player.
+- After the archive is written, the actor closes every socket with `4410`, and after a deletion has wiped it, with `4404`; both mean what [0025](0025-run-identifiers-routes-and-object-naming.md) says. A voice socket from anyone but the player is closed with `4403` ([0024](0024-sign-in-session-and-connection-authorisation.md)).
+- On any close code from 4400 to 4499 the browser stops reconnecting that socket and acts on the code; on any other close it reconnects.
+
+## What is not a wire message
+
+- **The board.** It reaches player and spectators at the same moment through state sync, holds only validated data and never raw proposal text or a model-made string that was not checked ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
+- **The interim transcript, the call status and transcription errors**: the SDK's voice protocol on the voice socket.
+- **Waiting lines** shown while a turn resolves: chosen in the browser (PRD 5.7).
+- **Audio**, which is never sent back or stored, and **the seed and dice state**, which stay on the server.
+- **A GitHub login or avatar**, which no wire message ever carries.
+
+## Schema version
+
+The contract module's schema version ([0020](0020-one-schema-for-the-contract.md)) is in `game.hello` and in the synced state. A browser whose built-in version differs reloads the page once; if the version still differs, it shows that the game was updated and stops. Both sides parse every message with its Valibot schema: the server rejects a `sayLine` whose argument is not a string as `empty_line`, and the browser ignores a malformed wire message.
+
+## Considered options
+
+- **Turn text inside state sync.** Turned down: the whole state goes to every connection at once, so a spectator would see unchecked text.
+- **Per-turn text on the voice socket.** Turned down: only the player has one, a spectator would need a second path, and the voice protocol's frame names would mix with the game's.
+- **Sending the spectator's text live and retracting it on a block.** Turned down: it would already have been seen.
+- **The whole history on connect.** Turned down: a 60-turn run would send a large frame on every reconnect, and the replay holds the whole run.
+
+## Consequences
+
+- Adding or changing a message is one change in the contract module and a schema version bump.
+- A spectator's view of the text lags the board by the narration plus the check, as [0010](0010-spectators-see-the-board-live-and-text-after-the-check.md) accepts.
+- A player who rejoins sees their own blocked text replaced, since the log no longer holds it ([0011](0011-event-log-in-the-actor-replays-in-r2.md)).

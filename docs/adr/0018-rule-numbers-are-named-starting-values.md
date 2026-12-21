@@ -62,7 +62,11 @@ The ADR that uses each value is in brackets.
 | `RESERVATION_MARGIN` [0012] | 10 min | Expiry after run length plus this |
 | `MAX_PINNED_RUNS` [0011] | 10 | Several pinned, one shown |
 | `INSTANT_FEEDBACK_SWITCH` [0007] | 0.5 s median end-of-turn delay, estimate | Two-step feedback above it |
+| `TWO_STEP_FEEDBACK` [0007] | off | Turned on only by the stage 1 measurement against `INSTANT_FEEDBACK_SWITCH` |
 | `EARLY_START_CEILING` [0007] | 3.0 s first-step median, estimate | PRD 5.7 ceiling |
+| `EARLY_START` [0007] | off | Turned on only by the stage 1 decision rule of ADR 0007 |
+| `HISTORY_TURNS_ON_CONNECT` [0023] | 20, estimate | A third of a full run; the replay holds the rest |
+| `CLIENT_GRACE` [0023] | 2 s, estimate | Covers the trip to the browser before it gives up on a message |
 | Flux `eager_eot_threshold` / `eot_threshold` [0009] | 0.5 / 0.7 | ADR 0009 starting values |
 | Call 1 speed bar / call 2 first token [0014] | 2.0 s median and 4.0 s p95 / 1.5 s median, estimates | Keeps the first step under 3 s |
 | `RESERVATION_GATE` [0012] | 0.30 US dollars a run, estimate | At least about 33 runs a month |
