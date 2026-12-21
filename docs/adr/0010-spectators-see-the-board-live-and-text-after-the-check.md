@@ -5,7 +5,7 @@ date: 2026-12-21
 
 # Spectators see the board live and the text after the content check
 
-A spectator connects to the same session actor as the player, on a read-only connection. The board reaches them through state sync at the same moment as the player. The turn's text (the player's sentence, the narration and the turn record) is sent to them only after the turn's content check passes. A blocked turn is never sent to them: a block holds the run, which closes their sockets ([0013](0013-content-check-after-the-turn.md)).
+A spectator connects to the same session actor as the player, on a read-only connection. The board reaches them through state sync at the same moment as the player. The turn's text (the player's sentence, the narration and the turn record) is sent to them only after the turn's content check passes. A blocked turn is never sent to them live: a block holds the run, which closes their sockets ([0013](0013-content-check-after-the-turn.md)). Once the owner releases the run and spectators connect again, their history holds the blocked turn in its redacted form, as the replay does ([0023](0023-session-wire-messages-and-rejoin-history.md)).
 
 This lets one content check serve both the stored record and the live audience, without putting the check in front of the player's turn ([0013](0013-content-check-after-the-turn.md)).
 

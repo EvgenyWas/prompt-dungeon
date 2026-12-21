@@ -62,6 +62,7 @@ The ADR that uses each value is in brackets.
 | Calls needed for an early start [0007] | 4 left | The early call plus the three reserved |
 | `RESERVATION_MARGIN` [0012] | 10 min | Expiry after run length plus this |
 | `MAX_PINNED_RUNS` [0011] | 10 | Several pinned, one shown |
+| `MIC_CLOCK_WRITE_INTERVAL` [0011] | 5 s of audio, estimate | Bounds the audio a crash can leave uncounted without a storage write per audio frame |
 | `ARCHIVE_RETRY_DELAY` [0011] | 60 s, estimate | A failed archive step is retried soon, without busy-looping on an outage |
 | `INSTANT_FEEDBACK_SWITCH` [0007] | 0.5 s median end-of-turn delay, estimate | Two-step feedback above it |
 | `TWO_STEP_FEEDBACK` [0007] | off | Turned on only by the stage 1 measurement against `INSTANT_FEEDBACK_SWITCH` |

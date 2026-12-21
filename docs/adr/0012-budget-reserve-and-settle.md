@@ -61,10 +61,10 @@ Prices are list prices, held in the config module as `PRICES` ([0018](0018-rule-
 
 ## Settlement
 
-The session actor keeps the run's cost so far in its storage and settles once, when the run has ended and every stored turn's narration and content check have finished, with no turn left `pending` ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
+The session actor keeps the run's cost so far in its storage, charging each call at its ceilings when it starts and replacing that with its reported cost when its usage arrives ([0011](0011-event-log-in-the-actor-replays-in-r2.md)), and settles once, when the run has ended and every stored turn's narration and content check have finished, with no turn left `pending` ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
 
 - **A model call** costs `usage.prompt_tokens` x the input price plus `usage.completion_tokens` x the output price, rounded up to a whole micro-dollar. Reasoning tokens are part of the completion tokens. The narration reports its usage in the last chunk of its stream (`stream_options.include_usage`).
-- **A call that reports no usage** is charged at its ceilings: an error, an attempt abandoned at its deadline, a stream closed before its usage chunk, or a model whose output carries no `usage`. Whether Cloudflare bills an abandoned call is unconfirmed on 2026-12-21, so the count errs high.
+- **A call that reports no usage** is charged at its ceilings: an error, an attempt abandoned at its deadline, a stream closed before its usage chunk, a call in flight when the actor crashed or restarted ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), or a model whose output carries no `usage`. Whether Cloudflare bills an abandoned call is unconfirmed on 2026-12-21, so the count errs high.
 - **Audio** costs the microphone clock's seconds ([0009](0009-voice-through-a-custom-flux-transcriber.md)) divided by 60, times `P_flux`. It comes from the actor's own count whether or not Flux passes through AI Gateway.
 - **Content checks** are counted like any model call.
 

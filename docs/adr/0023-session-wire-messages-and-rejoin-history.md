@@ -26,7 +26,7 @@ Every wire message is a JSON object whose `type` starts with `game.`. Every mess
 |---|---|---|---|
 | (voice protocol) `transcript_interim` | live, voice socket | never | Flux sends interim text ([0009](0009-voice-through-a-custom-flux-transcriber.md)) |
 | `game.hello` | on connect | on connect | First, on every new state socket |
-| `game.history` | on connect: released, plus own unreleased | on connect: released only | Right after `game.hello` |
+| `game.history` | on connect: released, plus own unreleased | on connect: released only, a blocked turn in its redacted form | Right after `game.hello` |
 | `game.tentative_intent`, `game.tentative_reverted` | live, only with two-step feedback | never | Flux's early "probably finished" event, and its retraction ([0007](0007-one-sentence-per-turn-early-start-by-measurement.md)) |
 | `game.turn_locked` | live | never | The end of a sentence is confirmed, or a typed line is accepted |
 | `game.turn_record` | live | never | The turn is committed or abandoned ([0017](0017-turn-resolution-order.md) step 15) |
@@ -38,7 +38,7 @@ Every wire message is a JSON object whose `type` starts with `game.`. Every mess
 
 **Fields.** Types are TypeScript notation; every object is strict.
 
-- `game.hello`: `schemaVersion: number`, `seat: "player" | "spectator"`, `runStatus: "created" | "active" | "ended"`.
+- `game.hello`: `schemaVersion: number`, `seat: "player" | "spectator"`, `runStatus: "created" | "active" | "ended"`; the player's first connect makes the run `active` before its `game.hello` is sent, so that one says `active` ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
 - `game.history`: `entries: HistoryEntry[]`, oldest first (below).
 - `game.tentative_intent`: `text: string`, the transcript of the early event. `game.tentative_reverted`: no fields.
 - `game.turn_locked`: `turnId: number`, `source: "voice" | "typed"`, `text: string`, `queued: boolean`, `replaces: number | null` (the `turnId` of a waiting sentence this one replaced).
@@ -52,13 +52,13 @@ Every wire message is a JSON object whose `type` starts with `game.`. Every mess
 
 **`TurnRecord`** is the wire form of the turn record of [0017](0017-turn-resolution-order.md), which defines every verdict, reason code and server effect; nothing here redefines them.
 
-- `turnId: number`: assigned at the lock, from 1, for every locked sentence or typed line; a replaced waiting sentence uses one up. `turnNumber: number | null`: the counted-turn number, `null` when not counted.
+- `turnId: number`: assigned at the lock, from 1, for every locked sentence or typed line; a replaced waiting sentence uses one up. After a restart the next one is one more than the largest stored ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), so the identifier of a lost or replaced sentence may be used again. `turnNumber: number | null`: the counted-turn number, `null` when not counted.
 - `source`, `text`: as in `game.turn_locked`. `lockedAt: number`: when the turn locked, in Unix milliseconds. The replay viewer plays turns at a fixed pace and uses it for display only.
 - `outcome: "resolved" | "exit_opened" | "won" | "lost" | "shrug" | "empty"`.
 - `proposal: string | null`: the model's last answer exactly as received, `null` when no answer came.
 - `actions: { seq, location: "actions" | "setup" | "on_success" | "on_failure", index, position: number | null, moved: boolean, action: object, verdict: "applied" | "rejected", reason: ReasonCode | null, path: [number, number][] | null }[]`, one entry per action of the original proposal. `location` and `index` place it in the proposal as received. `position` is its index in the concatenation of `setup`, `on_success` and `on_failure` after normalisation and the size cut, and `null` for an action the cut rejected. `moved` is true when normalisation put it in a different list from its `location`, a plain action counting as `setup`, so a plain action moved into `on_success` is moved. `path` follows [0006](0006-movement-by-named-target.md).
 - `effects: { seq, kind: "hazard" | "failure_cost" | "attack" | "defeat" | "transition" | "won" | "lost", entity: string | null, attacker: string | null, amount: number | null, pathIndex: number | null }[]`, as below. `amount` is always a positive magnitude.
-- `seq` orders actions and effects together, in the order they happened. An action was evaluated when its rules were tested, in the pre-roll test included. Actions never evaluated (a "not evaluated" code of [0017](0017-turn-resolution-order.md)) take the `seq` values after everything evaluated, in `position` order, and actions the cut rejected come last, in their received order.
+- `seq` orders actions and effects together, in the order they happened, from 0. The final reason code decides where an action goes: an action whose code is one of the "not evaluated" codes of [0017](0017-turn-resolution-order.md), such as `branch_not_taken`, takes a `seq` after everything else that happened, in `position` order, even when the pre-roll test looked at it; actions the cut rejected come last, in their received order. Every other action takes its `seq` when its rules were tested.
 - `check: { difficulty: Difficulty, mood: number, proposedDifficulty: Difficulty | null, proposedMood: number | null, serverAdded: boolean, gated: boolean, target: number, d20: number | null } | null`, where `Difficulty` is the contract's picklist and the proposed values are the model's before the clamp and the raise, `null` for a server-added check; `d20` is `null` when there was no roll. `seq`, `index` and `pathIndex` are numbers.
 - `attempts: number`, `failures: { attempt: number, kind: "shape" | "deadline" | "call_error" | "run_ended", detail: string }[]`, `earlyStart: "off" | "used" | "discarded"`, `model: string | null`, `timings: { heardMs: number | null, proposalMs: number | null, resolveMs: number }`. `run_ended` marks a turn abandoned at an immediate end ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), with an empty `detail`. `heardMs` is the confirmed end-of-turn delay computed from the audio ([0009](0009-voice-through-a-custom-flux-transcriber.md)), `null` for a typed line; `proposalMs` and `resolveMs` count from the turn's start.
 
@@ -71,13 +71,13 @@ Every wire message is a JSON object whose `type` starts with `game.`. Every mess
 | `transition` | the key, removed in this step, in a lock room; `null` in a guard room | `null` | `null` | `null` |
 | `won`, `lost` | `player` | `null` | `null` | `null` |
 
-**`ReleasedTurn`**: `record: TurnRecord`, `narration: string` (the whole narration, or the canned line that replaced it), `blocked: boolean`. When the content check blocked the turn, the copy is redacted before it leaves the actor: `text` and `narration` are the replacement canned line, `proposal` is `null`, each `action` is reduced to `{ type }`, and each failure's `detail` is empty. Board facts already shown live (paths, effects, the roll) stay.
+**`ReleasedTurn`**: `record: TurnRecord`, `narration: string` (the whole narration, or the canned line that replaced it), `blocked: boolean`, and, copied from the turn's `narrations` row ([0011](0011-event-log-in-the-actor-replays-in-r2.md)), `narrationStatus: "complete" | "closed" | "canned"`, `cannedReason: "shrug" | "narration_failed" | "narration_late" | null`, `narrationModel: string | null` and `firstWordMs: number | null`. When the content check blocked the turn, the copy is redacted before it leaves the actor: `text` and `narration` are the replacement canned line, `proposal` is `null`, each `action` is reduced to `{ type }`, and each failure's `detail` is empty. Board facts already shown live (paths, effects, the roll) stay, and so do the four narration fields: a block replaces text only.
 
 **`HistoryEntry`** is one of:
 
 - `{ kind: "intro", depth, text }` for each room entered;
-- `{ kind: "turn", turn: ReleasedTurn }` for the last `HISTORY_TURNS_ON_CONNECT` ([0018](0018-rule-numbers-are-named-starting-values.md)) released turns;
-- player only, `{ kind: "pending", turnId, stage: "queued" | "resolving" | "narrating" | "checking", text, record: TurnRecord | null, narration: string, narrationSeq: number }` for each of their turns not yet released, unredacted. `narrationSeq` is the number of chunks already folded into `narration`.
+- `{ kind: "turn", turn: ReleasedTurn }` for the last `HISTORY_TURNS_ON_CONNECT` ([0018](0018-rule-numbers-are-named-starting-values.md)) released turns, a blocked turn among them in its redacted form with `blocked: true`;
+- player only, `{ kind: "pending", turnId, stage: "queued" | "resolving" | "narrating" | "checking", text, record: TurnRecord | null, narration: string, narrationSeq: number, narrationStatus, cannedReason, narrationModel, firstWordMs }` for each of their turns not yet released, unredacted. `narrationSeq` is the number of chunks already folded into `narration`. The four narration fields are as in `ReleasedTurn`, each `null` until known.
 
 An empty proposal is never stored, so it is in no history and never reaches a spectator; the player gets its `game.turn_record` live.
 
@@ -98,7 +98,7 @@ On the player's state socket, which delivers in order:
 3. The committed state, if the turn changed it, then `game.turn_record`, sent in one synchronous step. For a queued turn this happens after the previous turn's record, since the queue releases at that point.
 4. `game.room_intro`, when the exit opened.
 5. `game.narration_chunk` messages, then `game.narration_end`; or `game.canned_line`, then `game.narration_end` with `canned`. A shrug and a late or failed narration take the second form; an empty proposal has neither, since no narration call is made.
-6. `game.run_ended`, whenever the outcome is recorded, possibly between narration chunks. The narration and release of every stored turn not yet released still follow.
+6. `game.run_ended`, whenever the outcome is recorded, possibly between narration chunks. A turn abandoned at an immediate end sends its `game.turn_record` first. The narration and release of every stored turn not yet released still follow.
 
 The next turn's messages may interleave with this turn's narration; `turnId` tells them apart. The interim transcript runs on the voice socket alongside. A spectator receives one `game.turn_released` per stored turn, in turn order, after that turn's check.
 
@@ -119,9 +119,9 @@ The next turn's messages may interleave with this turn's narration; `turnId` tel
 
 - The player holds one seat per socket kind. A newer state socket or voice socket from the player takes that seat, and the actor closes the older one with `4409`, which also ends any call on it.
 - Spectators share at most 20 seats (PRD 8.3); one more is closed with `4429`.
-- While a live run is held for review, spectator sockets are closed and new ones refused with `4451`; the player keeps playing. A block holds the run ([0013](0013-content-check-after-the-turn.md)), so the blocked turn's `game.turn_released` is not sent: spectators are closed instead, and the redacted form reaches only the log, the replay and a rejoining player.
-- When the run ends, for any reason, the actor closes the player's voice socket with `4408`, which ends the call and its transcriber session ([0009](0009-voice-through-a-custom-flux-transcriber.md)), and closes a voice socket that connects later with `4408` at once; the state sockets stay open for the end screen.
-- After the archive is written, the actor closes every socket with `4410`. A deletion sends `game.run_ended` with outcome `timeout` and cause `deleted` to every socket of a run that was live, then closes every socket with `4404`; both codes mean what [0025](0025-run-identifiers-routes-and-object-naming.md) says. A voice socket from anyone but the player is closed with `4403` ([0024](0024-sign-in-session-and-connection-authorisation.md)).
+- While a live run is held for review, spectator sockets are closed and new ones refused with `4451`; the player keeps playing. A block holds the run ([0013](0013-content-check-after-the-turn.md)), so the blocked turn is never sent live to spectators: its `game.turn_released` is not sent and they are closed instead. Once the owner releases the run and spectators connect again, their `game.history` holds the blocked turn in its redacted form with `blocked: true`, the same form the replay publishes.
+- When the run ends, for any reason but a deletion, the actor closes the player's voice socket with `4408`, which ends the call and its transcriber session ([0009](0009-voice-through-a-custom-flux-transcriber.md)), and closes a voice socket that connects later with `4408` at once; the state sockets stay open for the end screen.
+- After the archive is written, the actor closes every socket with `4410`. A deletion sends `game.run_ended` with outcome `timeout` and cause `deleted` to every socket of a run that was live, then closes every socket with `4404`, the voice socket included; both codes mean what [0025](0025-run-identifiers-routes-and-object-naming.md) says. A voice socket from anyone but the player is closed with `4403` ([0024](0024-sign-in-session-and-connection-authorisation.md)).
 - On any close code from 4400 to 4499 the browser stops reconnecting that socket and acts on the code. After any other close, including the `1006` it sees when the upgrade itself was refused ([0025](0025-run-identifiers-routes-and-object-naming.md)), it asks `GET /api/runs/<runId>` before it reconnects and follows the answer: `live` reconnects, `replay` loads the replay, and `404` shows nothing. If the answer is `live` but the socket still does not open (an upgrade refused with `400`, `401` or `403`, say), the browser tries again with a delay that doubles each time, at most `RECONNECT_ATTEMPTS` times ([0018](0018-rule-numbers-are-named-starting-values.md)), then stops and offers a manual retry. So a refused socket never retries forever.
 
 ## What is not a wire message

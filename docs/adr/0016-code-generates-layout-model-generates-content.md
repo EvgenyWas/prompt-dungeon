@@ -25,7 +25,7 @@ One model call returns:
 - `items: { key: string, name: string, sprite: string, effect: string, holder?: string }[]`.
 - `obstacle: { kind: "guard" | "lock", ref: string }`.
 
-A `key` is a string local to the manifest and unique in it; `holder` and `ref` name a `key` of the same manifest. At placement each creature and item gets its identifier ([0004](0004-proposal-shape-setup-then-check.md)), and keys go no further. `sprite`, `effect`, `hazard` and `tier` are catalogue identifiers, checked by validation, not by the schema ([0020](0020-one-schema-for-the-contract.md)). The theme and the intro are free text.
+A `key` is a string local to the manifest and unique in it; `holder` and `ref` name a `key` of the same manifest. At placement each creature and item gets its identifier ([0004](0004-proposal-shape-setup-then-check.md)); keys never reach a proposal or the synced state, but stay in the stored manifest, which the replay publishes, so they are checked with the manifest's text ([0013](0013-content-check-after-the-turn.md)). `sprite`, `effect`, `hazard` and `tier` are catalogue identifiers, checked by validation, not by the schema ([0020](0020-one-schema-for-the-contract.md)). The theme and the intro are free text.
 
 ## Rules
 
@@ -34,7 +34,7 @@ Every named number is in [0018](0018-rule-numbers-are-named-starting-values.md);
 - **Layout.** The room is `GRID_WIDTH` x `GRID_HEIGHT` tiles, generated from the room seed. It has one **entry tile**, a floor tile where the player is placed on arrival, and one exit. The exit is a wall tile whose only floor neighbour is the **reserved exit tile**. The Manhattan distance from the entry tile to the reserved exit tile is at least `MIN_ENTRY_EXIT_DISTANCE`. In the empty room every floor tile is reachable from the entry tile.
 - **Validation.** A manifest is checked against its schema ([0020](0020-one-schema-for-the-contract.md)) and then these rules; a manifest that breaks any of them fails validation.
   - `CREATURES_PER_ROOM` creatures and `ITEMS_PER_ROOM` items.
-  - Every name, the theme and every role tag at most `NAME_MAX_CHARS` characters, every personality line at most `PERSONALITY_MAX_CHARS`, and the intro line at most `INTRO_MAX_CHARS`.
+  - Every name, every key, the theme and every role tag at most `NAME_MAX_CHARS` characters, every personality line at most `PERSONALITY_MAX_CHARS`, and the intro line at most `INTRO_MAX_CHARS`.
   - Keys are unique in the manifest.
   - Each creature's gold within `CREATURE_GOLD_MIN..CREATURE_GOLD_MAX`.
   - Sprites, the hazard, item effects and health tiers are picked by identifier from their catalogues. Creatures and items have separate sprite catalogues: a creature names a creature sprite and an item an item sprite, and an identifier from the other catalogue makes the manifest invalid.

@@ -19,6 +19,7 @@ CREATE TABLE run (                 -- exactly one row, written at initialisation
   player_id       INTEGER NOT NULL,       -- GitHub identifier; never leaves the actor except to the run row
   created_at      INTEGER NOT NULL,
   run_seed        TEXT    NOT NULL,       -- 16 hex digits (0021)
+  schema_version  INTEGER NOT NULL,       -- the contract's schema version at initialisation (0020)
   draw_counter    INTEGER NOT NULL,
   item_counter    INTEGER NOT NULL,
   status          TEXT    NOT NULL CHECK (status IN ('created', 'active', 'ended')),
@@ -78,9 +79,11 @@ CREATE TABLE empty_turns (            -- count and timings only (PRD 5.3)
 
 - **Initialisation:** the `run` row and room 1, with `fallback_reason` `first_room`, `entered_at` and `start_board` ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)).
 - **A later room:** its row when its manifest is ready, or when the fallback is chosen ([0016](0016-code-generates-layout-model-generates-content.md)); a late generated manifest is discarded, never stored. `entered_at` and `start_board` are set in the commit of the turn that crosses.
-- **A turn:** its `turns` row at its commit ([0017](0017-turn-resolution-order.md) step 15), at its shrug or when it is abandoned, with `check_status` `pending`, together with the counters and `cheat_attempts` in `run`. A queued sentence that is replaced or dropped is never written.
+- **A turn:** its `turns` row at its commit ([0017](0017-turn-resolution-order.md) step 15), at its shrug or when it is abandoned, with `check_status` `pending`, together with `counted_turns`, the draw and item counters and `cheat_attempts` in `run`. A queued sentence that is replaced or dropped is never written.
 - **A narration:** its row once when it ends, as complete, closed or canned; a shrug's canned line is written with the turn. Chunks in flight live in memory only.
-- **An empty proposal:** one `empty_turns` row, and nothing else.
+- **An empty proposal:** one `empty_turns` row. Its proposal calls were counted and charged when they started, as for any call (below).
+- **A model call or a content check:** when it starts, one write adds 1 to `calls_made`, or to `checks_made` for a check, and adds the call's cost at its ceilings ([0012](0012-budget-reserve-and-settle.md)) to `cost_micros`. When its usage arrives, one write replaces that ceiling amount with the reported cost. A call that reports no usage keeps its ceiling amount, so a call in flight when the actor crashes stays counted and charged at its ceilings.
+- **The microphone clock:** `mic_seconds` is written at least once every `MIC_CLOCK_WRITE_INTERVAL` of audio received ([0018](0018-rule-numbers-are-named-starting-values.md)) and when the call closes.
 - **A content check:** sets `check_status` and `checked_at`. On a block, the same transaction overwrites the turn's `record` with its redacted form and the narration's `text` with the replacement canned line, exactly as `ReleasedTurn` is redacted ([0023](0023-session-wire-messages-and-rejoin-history.md)), and sets `held` in `run`; after the transaction the actor writes `held` to its run row, as at an owner hold ([0026](0026-d1-schema-and-run-registry.md)). The unredacted text exists nowhere afterwards, so blocked text never reaches the archive, a replay or a spectator.
 - **A blocked manifest** is never written; its room is stored as a fallback with `fallback_reason` `blocked`.
 
@@ -90,7 +93,7 @@ Audio is never written.
 
 **The replay document**, `ReplayV1` in the contract module, is one JSON object:
 
-- `replayVersion: 1`, the version of this document (below), and `schemaVersion: number`, the contract's schema version when the run was played ([0020](0020-one-schema-for-the-contract.md)).
+- `replayVersion: 1`, the version of this document (below), and `schemaVersion: number`, the contract's schema version the run was initialised under, from `run.schema_version` ([0020](0020-one-schema-for-the-contract.md)).
 - `run: { runId: string, createdAt: number, endedAt: number, outcome, cause }`, with `outcome` and `cause` as in `game.run_ended` ([0023](0023-session-wire-messages-and-rejoin-history.md)).
 - `rooms: { depth: number, seed: string, manifest: RoomManifest, fallback: boolean, fallbackReason: "first_room" | "late" | "invalid" | "blocked" | "no_calls" | null, start: ReplayBoard }[]`, one per room entered, by depth.
 - `turns: { depth: number, turn: ReleasedTurn, board: ReplayBoard }[]`, every stored turn in `turnId` order, in the released form of [0023](0023-session-wire-messages-and-rejoin-history.md), redacted where blocked. `depth` is the room the turn started in, so its paths refer to that room; `board` is the board after the turn, in the next room when the turn's `outcome` is `exit_opened`, and the viewer changes room there. The viewer plays turns at a fixed pace; each record's `lockedAt` is for display only.
@@ -111,7 +114,7 @@ It holds no player identifier, login or avatar, no audio, no run seed and no dra
 5. updates its run row ([0026](0026-d1-schema-and-run-registry.md)): `status` `archived`, `archived_at`, `replay_key`, `stats` and `held`;
 6. closes every socket with `4410`, cancels its schedules, deletes all its storage, and writes one key, `archived`, which is all it keeps.
 
-A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DELAY` ([0018](0018-rule-numbers-are-named-starting-values.md)) runs it again from step 2, without limit. Every step is idempotent: settling keeps the larger cost, the R2 write overwrites the same key, and the row update sets the same values. Settlement comes before the delete, because the budget object releases a reservation whose actor holds no run, which would drop the run's cost. Until step 5 succeeds the run row says `ended`, and the actor goes on serving the end screen. An ended actor that finds no run row, because a crash left it with storage but no row ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), settles, skips the archive and wipes itself as a deletion does. An actor that restarts mid-run first repairs its log as [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md) says, so the wait of step 1 always ends.
+A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DELAY` ([0018](0018-rule-numbers-are-named-starting-values.md)) runs it again from step 2, without limit. Every step is idempotent: settling keeps the larger cost, the R2 write overwrites the same key, and the row update sets the same values. Settlement comes before the delete, because the budget object releases a reservation whose actor holds no run, which would drop the run's cost. Until step 5 succeeds the run row says `ended`, and the actor goes on serving the end screen. An ended actor that finds no run row, because a crash left it with storage but no row ([0008](0008-one-session-actor-per-run-on-the-agents-sdk.md)), settles, skips the archive and wipes itself as a deletion does. Finding no row means a D1 query or update that succeeded and found none; a D1 error is a failed step and is retried. An actor that restarts mid-run first repairs its log as [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md) says, so the wait of step 1 always ends.
 
 ## Serving and retention
 
@@ -123,7 +126,7 @@ A failed step stops the sequence, and an Agent schedule after `ARCHIVE_RETRY_DEL
 
 - **`pin`:** answers `404` if the run is no longer visible by date, and `409` `pin_limit` when `MAX_PINNED_RUNS` are pinned. Otherwise it reads `replays/<runId>.json`, writes a copy to `pinned/<runId>.json`, and sets `pinned` 1 and `replay_key` to the pinned key in one conditional `UPDATE` that also counts the pinned rows, so two pins cannot pass the limit together. The original is not deleted: it expires on its own schedule from its first upload. A pinned run never expires.
 - **`unpin`:** sets `pinned` 0 and `demo` 0. If the run is still within `REPLAY_RETENTION_DAYS` of `created_at`, it points `replay_key` back to `replays/<runId>.json`, which is still there because it was uploaded at or after `created_at`; otherwise the run is expired and `replay_key` is cleared. It then deletes `pinned/<runId>.json`. Nothing is written back. The run's 90 days are counted from its run date, never from the unpin.
-- **`demo`:** needs a pinned run (`409` `not_pinned`). One D1 batch sets `demo` 0 on every row and 1 on this one; the unique index of [0026](0026-d1-schema-and-run-registry.md) holds at most one demo.
+- **`demo`:** needs a pinned run (`409` `not_pinned`) that is not held (`409` `held`). One D1 batch sets `demo` 0 on every row and 1 on this one; the unique index of [0026](0026-d1-schema-and-run-registry.md) holds at most one demo.
 
 `GET /api/demo` serves the replay of the row with `demo` 1 under the visibility rule above, and never a held run, whoever asks. When the demo run is unpinned, held or deleted, there is no demo: the route answers `404` and the landing page shows none until the owner marks another.
 

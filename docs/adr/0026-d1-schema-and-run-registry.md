@@ -66,6 +66,7 @@ CREATE UNIQUE INDEX runs_one_demo ON runs (demo) WHERE demo = 1;
 
 - **The Worker on every request:** the caller's login and `access_requests.status` in one query ([0024](0024-sign-in-session-and-connection-authorisation.md)).
 - **"Rejoin your run"** on the landing page: the caller's newest row with status `created`.
+- **A visitor's own run list and deletion:** the caller's rows by `player_id`, for any signed-in visitor, approved or not ([0025](0025-run-identifiers-routes-and-object-naming.md)).
 - **Live-run deletion and revocation:** the player's rows with status `created`, each ended through its actor.
 - **The admin run list:** every row with the player's login. Only the owner sees a login next to a run.
 - **The replay index:** `GET /api/runs/<runId>`, `GET /api/replays/<runId>` and `GET /api/demo` read `status`, `held`, `pinned`, `demo`, `created_at` and `replay_key` to decide what may be shown ([0011](0011-event-log-in-the-actor-replays-in-r2.md)). None of these public routes returns `player_id` or a login.
