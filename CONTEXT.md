@@ -72,7 +72,8 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 
 - **Proposal call**: the first model call of a turn. Returns the proposal as JSON.
 - **Narration call**: the second model call of a turn. Gets what was said, applied, rejected and rolled; streams the narrator's reply (ADR 0003).
-- **Canned line**: a hand-written line shown when narration is late or fails, or while the player waits.
+- **Canned line**: a hand-written line shown when narration is late or fails, for a shrug, in place of blocked text, or while the player waits.
+- **Server-picked canned line**: a canned line the server chooses for a shrug, a late or failed narration or blocked text; it is logged with the turn and reaches the replay. Waiting lines are picked by the browser and never logged (ADRs 0003, 0013).
 - **Bake-off**: the stage 1 measurement that picks the models from Cloudflare-hosted candidates (ADR 0014).
 
 ## Budget
@@ -87,9 +88,11 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Event log**: the per-turn records in the session actor's SQLite storage while a run is alive.
 - **Content check**: one check per stored turn and per room manifest, after the turn. It guards the record and what spectators see. A failed or late check counts as a **block** (ADR 0013).
 - **Held for review**: a run with any blocked text. Not served publicly until the owner releases it.
-- **Replay**: a finished run's event log as one JSON file in R2, indexed in D1. Kept 90 days unless pinned (ADR 0011).
+- **Replay**: a finished run as one versioned JSON document in R2, with its run row in D1: the run's facts, each room's seed and manifest, every stored turn in its released form with the board after it, and the statistics. No player identity, no audio. Served for 90 days from the run's date unless pinned (ADR 0011).
+- **Replay version**: the version number of the replay document. It changes when the document's shape or the tiles regenerated from a stored room seed would change; stored replays are never rewritten, and the viewer reads every version (ADR 0011).
+- **Pinned run**: an archived run the owner keeps beyond 90 days, its replay copied to `pinned/`. At most `MAX_PINNED_RUNS`; unpinning returns it to 90 days from its run's date (ADR 0011).
 - **Released text**: a turn's text after its content check, with blocked text replaced. The only form of turn text a spectator, a replay or the archive receives (ADR 0023).
-- **Demo**: the replay the owner pinned to the landing page.
+- **Demo**: the one pinned run the owner marked to be shown on the landing page. Unpinning, holding or deleting it leaves no demo (ADR 0011).
 - **Inspector**: the drawer that shows the contract at work for each turn: timings, raw proposal, verdicts, roll and failures.
 - **Scrubber**: the view-only slider that steps the board back through earlier turns.
 - **Curse**: a cosmetic visual effect from a fixed catalogue. An optional stage.

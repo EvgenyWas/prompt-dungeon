@@ -29,7 +29,7 @@ CREATE TABLE runs (
   run_id      TEXT    PRIMARY KEY,                  -- the run identifier (0025)
   player_id   INTEGER NOT NULL REFERENCES players (github_id),
   status      TEXT    NOT NULL CHECK (status IN ('created', 'ended', 'archived')),
-  outcome     TEXT    CHECK (outcome IN ('win', 'loss', 'timeout')),
+  outcome     TEXT    CHECK (outcome IN ('won', 'lost', 'timeout')),
   created_at  INTEGER NOT NULL,                     -- the run date for retention (0011)
   ended_at    INTEGER,
   archived_at INTEGER,

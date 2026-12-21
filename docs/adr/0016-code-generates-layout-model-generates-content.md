@@ -14,7 +14,7 @@ One model call returns:
 - a theme;
 - an intro line of one or two sentences;
 - one to three creatures, each with a name, a role tag, a sprite, a disposition, a line of personality, a health tier and the gold it carries;
-- one to three items, each with a name, a sprite and an effect from a fixed list;
+- one to three items, each with a name, a sprite, an effect from a fixed list and, optionally, the creature that holds it, referred to as the exit obstacle refers to a creature;
 - one hazard from a catalogue;
 - the exit obstacle: its kind, guard or lock, and the creature or item it refers to.
 
@@ -28,9 +28,9 @@ Every named number is in [0018](0018-rule-numbers-are-named-starting-values.md);
   - Every name at most `NAME_MAX_CHARS` characters, and the intro line at most `INTRO_MAX_CHARS`.
   - Each creature's gold within `CREATURE_GOLD_MIN..CREATURE_GOLD_MAX`.
   - Sprites, the hazard, item effects and health tiers are picked by identifier from their catalogues.
-  - The obstacle refers to a creature or item in the same manifest. A guard's disposition is hostile. A lock's item has the effect kind `key`, and no other item does. The final room's obstacle is a guard.
+  - The obstacle refers to a creature or item in the same manifest. A guard's disposition is hostile. A lock's item has the effect kind `key`, and no other item does. An item's holder is a creature of the same manifest. The key has no holder: it is always placed on the board (PRD 7.5). The final room's obstacle is a guard.
   - Fallback rooms are hand-written manifests and pass the same validator; a test runs it over the whole pool.
-- **Placement.** The server places the content in a fixed order, each on a tile drawn uniformly from the tiles legal at that moment with the room's stream: first the `HAZARD_TILES` hazard tiles, then the creatures in manifest order, then the board items in manifest order. Creature identifiers `c<n>` follow that order, and item identifiers continue the run's counter in it ([0004](0004-proposal-shape-setup-then-check.md)), so the same seed and manifest give the same room.
+- **Placement.** The server places the content in a fixed order, each on a tile drawn uniformly from the tiles legal at that moment with the room's stream: first the `HAZARD_TILES` hazard tiles, then the creatures in manifest order, then the board items in manifest order. Creature identifiers `c<n>` follow that order, and item identifiers continue the run's counter in it ([0004](0004-proposal-shape-setup-then-check.md)), so the same seed and manifest give the same room. A held item takes no tile: it goes to its creature's items, and takes its identifier after the board items, in manifest order.
   - The entry tile and the reserved exit tile never hold a hazard, a creature or an item. No two placed things share a tile.
   - The guard stands within `GUARD_RADIUS` (Manhattan) of the reserved exit tile.
   - A tile is legal only if, with every placed creature blocking as in [0006](0006-movement-by-named-target.md), the player can still walk from the entry tile to the reserved exit tile, to every board item's tile, and to a free tile next to every creature. Hazards do not block.

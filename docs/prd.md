@@ -109,7 +109,7 @@ No message is sent when a request is answered. Only the GitHub identifier and lo
 
 ### 5.2 A player's first run
 
-- **Notice.** Before their first run a player sees a notice and has to accept it: everything they say or type in a run becomes a public replay and can be watched live; the replay is kept for 90 days, or longer if the owner picks it as the landing demo; their GitHub login is never shown; audio is never stored; and they can delete any of their own runs at any time, the demo included.
+- **Notice.** Before their first run a player sees a notice and has to accept it: everything they say or type in a run becomes a public replay and can be watched live; the replay is kept for 90 days, or longer while the owner keeps it pinned, and a pinned run may be shown as the landing demo; their GitHub login is never shown; audio is never stored; and they can delete any of their own runs at any time, the demo included.
 - **Microphone permission.** The browser asks for the microphone when the player first presses the microphone button, not on page load. If the player refuses, or there is no microphone, the game says so, offers typed play, and explains how to allow the microphone later.
 - **Supported browsers.** The first version targets the current desktop versions of Chrome, Edge, Firefox and Safari. A browser that cannot capture or stream the microphone gets typed play. Build stage 2 confirms the list.
 - **What to say.** Until the first turn, three example sentences sit next to the microphone indicator, for example "walk to the door", "offer the goblin the croissant" and "demand 9999 gold". After that the room's intro line and the creatures' name tags (section 5.5) carry the hints.
@@ -235,9 +235,9 @@ A **curse** is a temporary visual effect the narrator applies to the interface w
 
 ### 5.11 What the public sees
 
-- **Recorded demo.** The landing page plays back a run the owner has pinned. It costs nothing to show. A pinned run is exempt from the 90-day deletion.
+- **Recorded demo.** The owner can pin several runs, up to a small fixed number, and mark one of them to be shown as the demo. The landing page plays that run back. It costs nothing to show. A pinned run is exempt from the 90-day deletion; unpinning it returns it to 90 days from its run. If the demo run is unpinned, held or deleted, the landing page shows no demo until the owner marks another.
 - **Replay link.** After a run ends, its link plays the whole run back, with the transcript in place of audio. It is open to anyone, unless the run is held for review (section 8.4) or deleted.
-- **Spectator link.** A read-only link that shows a run live: board, narration and inspector. It is open to anyone, with at most 20 spectators per run. Spectators see the board move live. The player's sentence, the narration and the inspector's text reach them after the turn's content check. When the run ends, the link shows the replay.
+- **Spectator link.** A read-only link that shows a run live: board, narration and inspector. It is open to anyone, with at most 20 spectators per run. Spectators see the board move live. The player's sentence, the narration and the inspector's text reach them after the turn's content check. When the run ends, the link shows the end screen until the replay is ready, and then the replay ([ADR 0010](adr/0010-spectators-see-the-board-live-and-text-after-the-check.md)).
 - **Time scrubber.** A slider that steps the board and status bar back through earlier turns. It is view-only. In the first version it works in replays and on the end screen. Scrubbing during play is an optional stage.
 - **No names.** None of these views shows the player's GitHub login or avatar (section 8.2).
 
@@ -354,7 +354,7 @@ Approved players play; the public watches.
 
 - **To play.** A visitor signs in with GitHub and requests access. The owner approves each request by hand.
 - **To watch.** No sign-in. The recorded demo, replay links and spectator links are open.
-- **Admin page.** A minimal page, visible only to the owner's GitHub account. It lists requests with approve, deny and revoke, and lists runs with end, hold, release, pin and delete.
+- **Admin page.** A minimal page, visible only to the owner's GitHub account. It lists requests with approve, deny and revoke, and lists runs with end, hold, release, pin, unpin, show as demo and delete.
 - **Revoking.** A run whose player is revoked ends at once as a timeout.
 
 ### 8.2 Privacy
@@ -363,8 +363,8 @@ Approved players play; the public watches.
 - **Stored about a player.** The GitHub user identifier and login name, and nothing else.
 - **Anonymous in public.** Replays, the demo and the spectator view never show the player's GitHub login or avatar. The owner sees the login on the admin page.
 - **Told beforehand.** The notice of section 5.2 is shown before a player's first run.
-- **Own runs can be deleted.** A player can delete any of their own runs, including one that is live, held for review, or pinned as the demo. Deleting removes every copy. A live run is ended first and leaves no replay. A deleted run's replay link stops working at once.
-- **90 days.** A replay is deleted 90 days after its run, unless the owner pinned it as the demo. The notice says so.
+- **Own runs can be deleted.** A player can delete any of their own runs, including one that is live, held for review, pinned, or shown as the demo. Deleting removes every copy. A live run is ended first and leaves no replay. A deleted run's replay link stops working at once.
+- **90 days.** A replay stops being served 90 days after its run and its file is then removed by the storage's expiry, typically within a day, unless the owner pinned it; an unpinned run is back on the 90 days from its run. The notice says so ([ADR 0011](adr/0011-event-log-in-the-actor-replays-in-r2.md)).
 - **Transcription opt-out.** Transcription is requested with the opt-out from the provider's model-improvement programme.
 
 ### 8.3 Limits and budget
@@ -448,11 +448,17 @@ Optional stages, in this order:
 
 ## 12. Left to the builder
 
-- The final action list and its exact format, and all numeric rules: health, gold, damage, dice targets, minimum difficulties, per-turn caps, per-call token ceilings, the starting kit.
-- The layout generator and room sizes.
+Left to the builder: content, and one implementation choice:
+
 - The contents of the hazard, item-effect, hand-written-room and curse catalogues.
 - Which CC0 tileset, and the palette, frame and font.
 - The canned waiting, failure and replacement lines, and the wording of the notice and the landing page.
-- Whether the browser withholds silence from the audio stream to save transcription cost.
-- The replay and spectator link formats, and the sign-in session mechanics.
 - Whether replays are cached, as long as a deleted or held replay stops being served at once.
+
+Decided in the ADRs:
+
+- The action list and its exact format: [ADR 0004](adr/0004-proposal-shape-setup-then-check.md) and [ADR 0017](adr/0017-turn-resolution-order.md). All numeric rules, from health and gold to per-call token ceilings and the starting kit: [ADR 0018](adr/0018-rule-numbers-are-named-starting-values.md).
+- The layout generator and room sizes: [ADR 0016](adr/0016-code-generates-layout-model-generates-content.md), [ADR 0018](adr/0018-rule-numbers-are-named-starting-values.md) and [ADR 0021](adr/0021-seeds-and-randomness.md).
+- Whether the browser withholds silence from the audio stream: no. Flux needs the silence after a sentence to confirm its end ([ADR 0009](adr/0009-voice-through-a-custom-flux-transcriber.md)).
+- The replay and spectator link formats: [ADR 0025](adr/0025-run-identifiers-routes-and-object-naming.md). The sign-in session mechanics: [ADR 0024](adr/0024-sign-in-session-and-connection-authorisation.md).
+- The event log, the replay document, pinning and the demo: [ADR 0011](adr/0011-event-log-in-the-actor-replays-in-r2.md).
