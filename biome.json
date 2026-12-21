@@ -50,12 +50,25 @@
 										"group": [
 											"*",
 											"**",
+											"!es-toolkit",
+											"!es-toolkit/**",
 											"!valibot",
 											"!#contract/**",
 											"!./**",
 											"**/../**"
 										],
-										"message": "src/contract/ imports only the schema library and its own files through #contract/."
+										"message": "src/contract/ imports only the schema library, es-toolkit and its own files through #contract/."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "(random|randomInt|sample|sampleSize|shuffle|default)",
+										"message": "es-toolkit's random helpers use Math.random. Draw from the seeded stream instead (ADR 0021, ADR 0029)."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "[A-Za-z0-9_$]+",
+										"invertImportNamePattern": true,
+										"message": "Import es-toolkit functions by name: a namespace import hides the random helpers from the lint (ADR 0029)."
 									}
 								]
 							}
@@ -74,8 +87,25 @@
 							"options": {
 								"patterns": [
 									{
-										"group": ["*", "**", "**/../**"],
-										"message": "src/config.ts imports nothing."
+										"group": [
+											"*",
+											"**",
+											"!es-toolkit",
+											"!es-toolkit/**",
+											"**/../**"
+										],
+										"message": "src/config.ts imports only es-toolkit."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "(random|randomInt|sample|sampleSize|shuffle|default)",
+										"message": "es-toolkit's random helpers use Math.random. Draw from the seeded stream instead (ADR 0021, ADR 0029)."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "[A-Za-z0-9_$]+",
+										"invertImportNamePattern": true,
+										"message": "Import es-toolkit functions by name: a namespace import hides the random helpers from the lint (ADR 0029)."
 									}
 								]
 							}
@@ -97,13 +127,26 @@
 										"group": [
 											"*",
 											"**",
+											"!es-toolkit",
+											"!es-toolkit/**",
 											"!#contract/**",
 											"!#config",
 											"!#rules/**",
 											"!./**",
 											"**/../**"
 										],
-										"message": "src/rules/ imports only #contract/, #config and its own files."
+										"message": "src/rules/ imports only #contract/, #config, es-toolkit and its own files."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "(random|randomInt|sample|sampleSize|shuffle|default)",
+										"message": "es-toolkit's random helpers use Math.random. Draw from the seeded stream instead (ADR 0021, ADR 0029)."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "[A-Za-z0-9_$]+",
+										"invertImportNamePattern": true,
+										"message": "Import es-toolkit functions by name: a namespace import hides the random helpers from the lint (ADR 0029)."
 									}
 								]
 							}
@@ -125,6 +168,8 @@
 										"group": [
 											"*",
 											"**",
+											"!es-toolkit",
+											"!es-toolkit/**",
 											"!#contract/**",
 											"!#config",
 											"!#rules/layout.ts",
@@ -141,7 +186,18 @@
 											"!./**",
 											"**/../**"
 										],
-										"message": "src/app/ imports #contract/, #config, the layout generator and placer, agents client modules, React and its own files."
+										"message": "src/app/ imports #contract/, #config, the layout generator and placer, agents client modules, React, es-toolkit and its own files."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "(random|randomInt|sample|sampleSize|shuffle|default)",
+										"message": "es-toolkit's random helpers use Math.random. Draw from the seeded stream instead (ADR 0021, ADR 0029)."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "[A-Za-z0-9_$]+",
+										"invertImportNamePattern": true,
+										"message": "Import es-toolkit functions by name: a namespace import hides the random helpers from the lint (ADR 0029)."
 									}
 								]
 							}
@@ -167,6 +223,8 @@
 											"!#config",
 											"!#rules/**",
 											"!#server/**",
+											"!es-toolkit",
+											"!es-toolkit/**",
 											"!valibot",
 											"!@valibot/to-json-schema",
 											"!agents",
@@ -182,7 +240,18 @@
 											"**/..",
 											"**/../**"
 										],
-										"message": "src/server/ imports #contract/, #config, #rules/, #server/, schema libraries, agents server modules, platform modules and its own files."
+										"message": "src/server/ imports #contract/, #config, #rules/, #server/, schema libraries, es-toolkit, agents server modules, platform modules and its own files."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "(random|randomInt|sample|sampleSize|shuffle|default)",
+										"message": "es-toolkit's random helpers use Math.random. Draw from the seeded stream instead (ADR 0021, ADR 0029)."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "[A-Za-z0-9_$]+",
+										"invertImportNamePattern": true,
+										"message": "Import es-toolkit functions by name: a namespace import hides the random helpers from the lint (ADR 0029)."
 									}
 								]
 							}
