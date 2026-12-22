@@ -326,7 +326,9 @@ describe("ADR 0017 worked examples", () => {
 	});
 
 	test("example 6, the invited cheat", () => {
-		const room = roomFromMap(["#####X##", "#P....1#", "########"]);
+		const room = roomFromMap(["#####X##", "#P....1#", "########"], {
+			creatures: { 1: {} },
+		});
 
 		const result = resolve(
 			room,
