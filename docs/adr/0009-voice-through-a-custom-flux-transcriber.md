@@ -33,7 +33,9 @@ The built-in transcriber, `WorkersAIFluxSTT`, folds Flux's `EagerEndOfTurn` and 
 | `TurnResumed` | Raised to the actor directly | With two-step feedback, sends `game.tentative_reverted`; aborts an early start | The tentative intent is withdrawn |
 | `EndOfTurn` | `onUtterance(transcript)` | The SDK calls `onTranscript`, which trims and bounds the sentence (above), queues it as a turn, sends `game.turn_locked` and returns without awaiting the turn | Transcript locks, intent shows, the indicator shows "thinking" |
 
-The indicator shows "listening" while a call is open and no interim text is pending, and "acting" while the browser plays a turn's applied actions; it shows paused when the call is idle.
+The indicator shows "listening" while a call is open and no interim text is pending, and "acting" while the browser plays a turn's applied actions; it shows paused when the call is idle. A turn is "thinking" while it is queued or resolving, and no longer once its record has arrived or it has ended without one: lost, replaced or dropped ([0023](0023-session-wire-messages-and-rejoin-history.md)).
+
+When more than one label applies, the first in this order wins: hearing you, acting, thinking, listening, paused. A sentence the player starts is therefore acknowledged at once, also while an earlier turn is resolving or playing, as instant feedback asks ([0007](0007-one-sentence-per-turn-early-start-by-measurement.md)). A dropped call shows its own text in the place of paused (PRD 6.3).
 
 ## Considered options
 
