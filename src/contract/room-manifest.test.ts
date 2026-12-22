@@ -8,7 +8,10 @@ import {
 } from "#contract/catalogues.ts";
 import { RoomManifest } from "#contract/room-manifest.ts";
 
-const creature = {
+type Creature = RoomManifest["creatures"][number];
+type Item = RoomManifest["items"][number];
+
+const creature: Creature = {
 	key: "grim",
 	name: "Grimjaw",
 	tag: "bored guard",
@@ -18,14 +21,14 @@ const creature = {
 	tier: "normal",
 	gold: 3,
 };
-const item = {
+const item: Item = {
 	key: "brew",
 	name: "Red brew",
 	sprite: "potion",
 	effect: "heal",
 };
-const obstacle = { kind: "guard", ref: "grim" };
-const manifest = {
+const obstacle: RoomManifest["obstacle"] = { kind: "guard", ref: "grim" };
+const manifest: RoomManifest = {
 	theme: "Cellar",
 	intro: "Barrels line the walls.",
 	hazard: "spikes",
