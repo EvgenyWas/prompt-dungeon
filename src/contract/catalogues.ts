@@ -5,8 +5,14 @@ export const EXIT_ID = "exit";
 
 /** The characters of a room's layout rows (ADR 0008). */
 export const TILE = { wall: "#", floor: ".", exit: "X" } as const;
-/** One of the `TILE` characters. */
-export type Tile = (typeof TILE)[keyof typeof TILE];
+/**
+ * One layout row. The brand stops a hand-written string from being used as a row, so code builds
+ * rows with `tileRow`.
+ */
+export type TileRow = string & { readonly __brand: "TileRow" };
+/** The row holding these tiles, in order from the west. */
+export const tileRow = (tiles: (typeof TILE)[keyof typeof TILE][]) =>
+	tiles.join("") as TileRow;
 
 /**
  * What an item does (ADR 0004): using `heal` restores the player and using `harm` damages a

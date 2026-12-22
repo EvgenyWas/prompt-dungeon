@@ -1,5 +1,5 @@
 import { PLAYER_MAX_HP } from "#config";
-import { type ItemEffect, TILE } from "#contract/catalogues.ts";
+import { type ItemEffect, TILE, tileRow } from "#contract/catalogues.ts";
 import type {
 	Creature,
 	HeldItem,
@@ -106,7 +106,13 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 
 	return {
 		depth: options.depth ?? 1,
-		tiles: map.map((row) => row.replace(/[^#X]/g, TILE.floor)),
+		tiles: map.map((row) =>
+			tileRow(
+				[...row].map((c) =>
+					c === TILE.wall || c === TILE.exit ? c : TILE.floor,
+				),
+			),
+		),
 		exit: {
 			position: exit,
 			reservedTile,
