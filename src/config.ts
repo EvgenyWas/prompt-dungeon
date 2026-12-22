@@ -1,6 +1,6 @@
 // Rule numbers of ADR 0018, which records their starting values and why. Durations are
-// milliseconds and money is US dollars. "Estimate" marks a value not measured yet; "Fixed by
-// PRD" marks one that only a PRD amendment changes.
+// milliseconds, unless the name says otherwise, and money is US dollars. "Estimate" marks a
+// value not measured yet; "Fixed by PRD" marks one that only a PRD amendment changes.
 
 /** Rooms in a run. The last one is the final room, where opening the exit wins (PRD 5.4). */
 export const ROOMS_PER_RUN = 5;
@@ -44,8 +44,8 @@ export const DEFAULT_ADDED_DIFFICULTY = "medium";
  */
 export const MOOD_MIN = -2;
 /**
- * Highest mood; the model's mood is clamped to it. A positive mood lowers the target. Fixed by PRD
- * 5.8.
+ * Highest mood; the model's mood is clamped to it. A positive mood lowers the target, but never
+ * below the room's minimum on a gated check. Fixed by PRD 5.8.
  */
 export const MOOD_MAX = 2;
 /** Most actions on one executed path: the setup plus whichever branch the roll picks. */
@@ -55,8 +55,8 @@ export const CREATURE_GOLD_MIN = 0;
 /** Most gold a room manifest may give a creature (ADR 0016). */
 export const CREATURE_GOLD_MAX = 20;
 /**
- * Most gold the proposal can give the player in a turn. Equal to `CREATURE_GOLD_MAX`, so taking a
- * whole purse is never over the cap.
+ * Most gold the proposal can give the player in a turn. Equal to `CREATURE_GOLD_MAX`, so taking
+ * the whole purse a creature started with fits the cap.
  */
 export const MAX_GOLD_GAIN_PER_TURN = CREATURE_GOLD_MAX;
 /**
@@ -86,7 +86,7 @@ export const STARTING_KIT = ["heal", "heal"] as const;
 export const CREATURES_PER_ROOM = { min: 1, max: 3 } as const;
 /** How many items a room manifest may hold. Fixed by PRD 7.1. */
 export const ITEMS_PER_ROOM = { min: 1, max: 3 } as const;
-/** Longest name, key name, theme or role tag in a room manifest, in characters. Estimate. */
+/** Longest name, manifest `key`, theme or role tag in a room manifest, in characters. Estimate. */
 export const NAME_MAX_CHARS = 24;
 /** Longest room intro line, in characters. Estimate. */
 export const INTRO_MAX_CHARS = 240;
