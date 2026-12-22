@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (compact state items and key superseded by 0031)
 date: 2026-12-21
 ---
 
