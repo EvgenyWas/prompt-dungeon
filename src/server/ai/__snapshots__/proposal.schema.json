@@ -1,0 +1,965 @@
+{
+	"anyOf": [
+		{
+			"type": "object",
+			"properties": {
+				"actions": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "move_to"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"target": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "step"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"direction": {
+										"enum": [
+											"north",
+											"south",
+											"east",
+											"west"
+										],
+										"type": "string"
+									},
+									"tiles": {
+										"type": "integer"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"direction",
+									"tiles"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "change_hp"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"by": {
+										"type": "integer"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"by"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "change_gold"
+									},
+									"from": {
+										"type": "string"
+									},
+									"to": {
+										"type": "string"
+									},
+									"amount": {
+										"type": "integer"
+									}
+								},
+								"required": [
+									"type",
+									"from",
+									"to",
+									"amount"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "give_item"
+									},
+									"item": {
+										"type": "string"
+									},
+									"to": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"item",
+									"to"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "take_item"
+									},
+									"item": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"item"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "use_item"
+									},
+									"item": {
+										"type": "string"
+									},
+									"target": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"item",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "set_disposition"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"disposition": {
+										"enum": [
+											"hostile",
+											"neutral",
+											"friendly"
+										],
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"disposition"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "remove_entity"
+									},
+									"entity": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"entity"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "open_exit"
+									}
+								},
+								"required": [
+									"type"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "effect"
+									},
+									"name": {
+										"type": "string"
+									},
+									"at": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"name",
+									"at"
+								],
+								"additionalProperties": false
+							}
+						]
+					}
+				}
+			},
+			"required": [
+				"actions"
+			],
+			"additionalProperties": false
+		},
+		{
+			"type": "object",
+			"properties": {
+				"setup": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "move_to"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"target": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "step"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"direction": {
+										"enum": [
+											"north",
+											"south",
+											"east",
+											"west"
+										],
+										"type": "string"
+									},
+									"tiles": {
+										"type": "integer"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"direction",
+									"tiles"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "change_hp"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"by": {
+										"type": "integer"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"by"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "change_gold"
+									},
+									"from": {
+										"type": "string"
+									},
+									"to": {
+										"type": "string"
+									},
+									"amount": {
+										"type": "integer"
+									}
+								},
+								"required": [
+									"type",
+									"from",
+									"to",
+									"amount"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "give_item"
+									},
+									"item": {
+										"type": "string"
+									},
+									"to": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"item",
+									"to"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "take_item"
+									},
+									"item": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"item"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "use_item"
+									},
+									"item": {
+										"type": "string"
+									},
+									"target": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"item",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "set_disposition"
+									},
+									"entity": {
+										"type": "string"
+									},
+									"disposition": {
+										"enum": [
+											"hostile",
+											"neutral",
+											"friendly"
+										],
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"entity",
+									"disposition"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "remove_entity"
+									},
+									"entity": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"entity"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "open_exit"
+									}
+								},
+								"required": [
+									"type"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"type": {
+										"const": "effect"
+									},
+									"name": {
+										"type": "string"
+									},
+									"at": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type",
+									"name",
+									"at"
+								],
+								"additionalProperties": false
+							}
+						]
+					}
+				},
+				"check": {
+					"type": "object",
+					"properties": {
+						"difficulty": {
+							"enum": [
+								"easy",
+								"medium",
+								"hard",
+								"absurd"
+							],
+							"type": "string"
+						},
+						"mood": {
+							"type": "integer"
+						},
+						"on_success": {
+							"type": "array",
+							"items": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "move_to"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"target": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"target"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "step"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"direction": {
+												"enum": [
+													"north",
+													"south",
+													"east",
+													"west"
+												],
+												"type": "string"
+											},
+											"tiles": {
+												"type": "integer"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"direction",
+											"tiles"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "change_hp"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"by": {
+												"type": "integer"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"by"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "change_gold"
+											},
+											"from": {
+												"type": "string"
+											},
+											"to": {
+												"type": "string"
+											},
+											"amount": {
+												"type": "integer"
+											}
+										},
+										"required": [
+											"type",
+											"from",
+											"to",
+											"amount"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "give_item"
+											},
+											"item": {
+												"type": "string"
+											},
+											"to": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"item",
+											"to"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "take_item"
+											},
+											"item": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"item"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "use_item"
+											},
+											"item": {
+												"type": "string"
+											},
+											"target": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"item",
+											"target"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "set_disposition"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"disposition": {
+												"enum": [
+													"hostile",
+													"neutral",
+													"friendly"
+												],
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"disposition"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "remove_entity"
+											},
+											"entity": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"entity"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "open_exit"
+											}
+										},
+										"required": [
+											"type"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "effect"
+											},
+											"name": {
+												"type": "string"
+											},
+											"at": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"name",
+											"at"
+										],
+										"additionalProperties": false
+									}
+								]
+							}
+						},
+						"on_failure": {
+							"type": "array",
+							"items": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "move_to"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"target": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"target"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "step"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"direction": {
+												"enum": [
+													"north",
+													"south",
+													"east",
+													"west"
+												],
+												"type": "string"
+											},
+											"tiles": {
+												"type": "integer"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"direction",
+											"tiles"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "change_hp"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"by": {
+												"type": "integer"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"by"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "change_gold"
+											},
+											"from": {
+												"type": "string"
+											},
+											"to": {
+												"type": "string"
+											},
+											"amount": {
+												"type": "integer"
+											}
+										},
+										"required": [
+											"type",
+											"from",
+											"to",
+											"amount"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "give_item"
+											},
+											"item": {
+												"type": "string"
+											},
+											"to": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"item",
+											"to"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "take_item"
+											},
+											"item": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"item"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "use_item"
+											},
+											"item": {
+												"type": "string"
+											},
+											"target": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"item",
+											"target"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "set_disposition"
+											},
+											"entity": {
+												"type": "string"
+											},
+											"disposition": {
+												"enum": [
+													"hostile",
+													"neutral",
+													"friendly"
+												],
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"entity",
+											"disposition"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "remove_entity"
+											},
+											"entity": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"entity"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "open_exit"
+											}
+										},
+										"required": [
+											"type"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"type": {
+												"const": "effect"
+											},
+											"name": {
+												"type": "string"
+											},
+											"at": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"type",
+											"name",
+											"at"
+										],
+										"additionalProperties": false
+									}
+								]
+							}
+						}
+					},
+					"required": [
+						"difficulty",
+						"mood",
+						"on_success",
+						"on_failure"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		}
+	],
+	"$schema": "http://json-schema.org/draft-07/schema#"
+}
