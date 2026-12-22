@@ -101,10 +101,11 @@ export type EffectRecord = {
 export type CheckRecord = {
 	/** After a gated check is raised to the room's minimum. */
 	difficulty: Difficulty;
-	/** After the clamp to `MOOD_MIN..MOOD_MAX`. */
+	/** The narrator's bias, which lowers the target; after the clamp to `MOOD_MIN..MOOD_MAX`. */
 	mood: number;
-	/** The model's values before those adjustments; `null` for a server-added check. */
+	/** The model's difficulty before any raise; `null` for a server-added check. */
 	proposedDifficulty: Difficulty | null;
+	/** The model's mood before the clamp; `null` for a server-added check. */
 	proposedMood: number | null;
 	/** The proposal had a roll-needing action but no check. */
 	serverAdded: boolean;
@@ -123,9 +124,11 @@ export type TurnResolution = {
 	 * removed: the caller swaps in the next room before committing.
 	 */
 	state: RoomState;
+	/** The stream to pass to the next turn. */
 	dice: DiceStream;
 	outcome: TurnOutcome;
 	record: {
+		/** In the order received; `seq` gives the order of events. */
 		actions: ActionRecord[];
 		effects: EffectRecord[];
 		check: CheckRecord | null;
@@ -134,12 +137,15 @@ export type TurnResolution = {
 
 type List = "setup" | "on_success" | "on_failure";
 
+/** An action being resolved; the names it shares with `ActionRecord` mean the same. */
 type Entry = {
 	location: Location;
 	index: number;
 	action: Action;
+	/** Where normalisation put it; a plain action counts as `setup`. */
 	list: List;
 	position: number | null;
+	/** `null` until the action is judged. */
 	verdict: "applied" | "rejected" | null;
 	reason: ReasonCode | null;
 	path: Position[] | null;
@@ -149,12 +155,19 @@ type Event =
 	| { kind: "action"; entry: Entry }
 	| { kind: "effect"; effect: Omit<EffectRecord, "seq"> };
 
+/** The working copy that applied actions change, with what the per-turn caps count. */
 type Turn = {
+	/** A clone of the starting room, changed in place. */
 	state: RoomState;
+	/** Gold the player has taken from creatures. */
 	gold: number;
+	/** `HEAL_EFFECT` for each healing item used, even when health was already near full. */
 	heal: number;
+	/** Damage from `change_hp` and items, by creature id. */
 	damage: Record<string, number>;
+	/** Attempted actions and their effects, in the order they happened. */
 	events: Event[];
+	/** Set once no further action can apply. */
 	ended: "exit_opened" | "won" | "lost" | null;
 };
 
@@ -654,14 +667,17 @@ const attempt = (turn: Turn, entry: Entry, onFailure: boolean) => {
 const isMoved = (list: List, location: Location) =>
 	list !== (location === "actions" ? "setup" : location);
 
+/** A proposal after ADR 0017 step 2. */
 type Normalised = {
 	setup: Entry[];
 	onSuccess: Entry[];
 	onFailure: Entry[];
+	/** The model's values, `null` where it gave none; `null` as a whole when there is no check. */
 	check: {
 		difficulty: Difficulty | null;
 		mood: number | null;
 	} | null;
+	/** Every entry in the order received, whichever list it ended up in. */
 	received: Entry[];
 };
 
