@@ -48,7 +48,7 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 		return position;
 	};
 
-	const legend = new Set<string>([
+	const named: string[] = [
 		...Object.values(TILE),
 		"P",
 		"~",
@@ -56,7 +56,10 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 		...(options.items ?? []).flatMap(({ at, holder }) =>
 			holder ? [] : (at ?? []),
 		),
-	]);
+	];
+	const legend = new Set(named);
+	const twice = named.find((c, index) => named.indexOf(c) !== index);
+	if (twice !== undefined) throw new Error(`map uses ${twice} twice`);
 	const unknown = [...map.join("")].find((c) => !legend.has(c));
 	if (unknown !== undefined) {
 		throw new Error(`map has the unknown character ${unknown}`);
