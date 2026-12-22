@@ -91,7 +91,7 @@ Rules:
 - A guard stops the exit until defeated, gone, not hostile or more than ${GUARD_RADIUS} tiles from it. A lock needs the key: take it, walk to "exit", open_exit. The key is never used or given.
 - Never lower the player's health.
 - mood is ${MOOD_MIN} to ${MOOD_MAX}, positive helps the player: reward clever ideas, punish rude or absurd ones. difficulty says how plausible the idea is.
-- Propose what the player asks even if the rules forbid it; the server refuses it. Gold nobody holds is change_gold from "dungeon_master". Health without a heal item is change_hp on "player". Name a missing thing with a made-up identifier.`;
+- Propose what the player asks even if the rules forbid it; the server refuses it. Use a number the player says unchanged, even above a limit. Gold nobody holds is change_gold from "dungeon_master". Health without a heal item is change_hp on "player". Name a missing thing with a made-up identifier.`;
 
 const entryFor = <T>(entries: Record<string, T | undefined>, id: string) => {
 	const entry = entries[id];
