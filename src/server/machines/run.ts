@@ -14,14 +14,15 @@ type Cause =
 	| "revoked"
 	| "deleted";
 
-/** The lifecycle of one run, the table of ADR 0008. */
-export const runMachine = setup({
-	types: {
-		events: {} as
-			| { type: "run.player_connected" }
-			| { type: "run.outcome_recorded"; cause: Cause }
-			| { type: "run.archive_written" },
-	},
+type RunEvent =
+	| { type: "run.player_connected" }
+	| { type: "run.outcome_recorded"; cause: Cause }
+	| { type: "run.archive_written" };
+
+const types: { events?: RunEvent } = {};
+
+const runSetup = setup({
+	types,
 	actions: {
 		/** Settles the run's cost and archives it, in the steps of ADR 0011. */
 		finishRun: () => {},
@@ -39,7 +40,10 @@ export const runMachine = setup({
 			event.type === "run.outcome_recorded" &&
 			event.cause !== "never_connected",
 	},
-}).createMachine({
+});
+
+/** The lifecycle of one run, the table of ADR 0008. */
+export const runMachine = runSetup.createMachine({
 	id: "run",
 	initial: "created",
 	states: {
