@@ -55,7 +55,10 @@ export type TurnOutcome = "resolved" | "exit_opened" | "won" | "lost" | "empty";
 
 /** The verdict on one action of the received proposal (ADRs 0017, 0023). */
 export type ActionRecord = {
-	/** The order in which things happened, from 0, shared with `EffectRecord.seq`. */
+	/**
+	 * Order in the record, from 0, shared with `EffectRecord.seq`: what happened, in order, then the
+	 * actions not evaluated, then those the size cut rejected (ADR 0023).
+	 */
 	seq: number;
 	location: Location;
 	/** Index in the `location` list as received. */
@@ -74,7 +77,7 @@ export type ActionRecord = {
 
 /** Something the server did during the turn, which no action asked for by itself. */
 export type EffectRecord = {
-	/** The order in which things happened, from 0, shared with `ActionRecord.seq`. */
+	/** Order in the record, from 0, shared with `ActionRecord.seq`. */
 	seq: number;
 	kind:
 		| "hazard"
