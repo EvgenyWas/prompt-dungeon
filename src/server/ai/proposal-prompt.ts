@@ -35,6 +35,7 @@ export type RoomContent = {
 export type RecentTurn = {
 	sentence: string;
 	actions: Pick<ActionRecord, "action" | "verdict" | "reason">[];
+	/** Null when no die was rolled. */
 	check: Pick<CheckRecord, "d20" | "target"> | null;
 };
 
