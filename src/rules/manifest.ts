@@ -1,3 +1,4 @@
+import { isSubset } from "es-toolkit";
 import * as v from "valibot";
 
 import {
@@ -20,35 +21,37 @@ import {
 } from "#contract/catalogues.ts";
 import { RoomManifest } from "#contract/room-manifest.ts";
 
+/** The rules of ADR 0016 beyond a manifest's shape, in the order they are reported. */
+const CONTENT_RULES = [
+	"creature_count",
+	"item_count",
+	"name_length",
+	"personality_length",
+	"intro_length",
+	"unique_keys",
+	"gold_range",
+	"creature_sprite",
+	"item_sprite",
+	"hazard",
+	"item_effect",
+	"health_tier",
+	"obstacle_ref",
+	"guard_hostile",
+	"lock_item_key",
+	"extra_key",
+	"item_holder",
+	"key_held",
+	"final_guard",
+	"final_guard_tier",
+] as const;
+type ContentRule = (typeof CONTENT_RULES)[number];
+
 /** A validation rule of ADR 0016 that a manifest can break; `schema` is its shape. */
-export type ManifestRule =
-	| "schema"
-	| "creature_count"
-	| "item_count"
-	| "name_length"
-	| "personality_length"
-	| "intro_length"
-	| "unique_keys"
-	| "gold_range"
-	| "creature_sprite"
-	| "item_sprite"
-	| "hazard"
-	| "item_effect"
-	| "health_tier"
-	| "obstacle_ref"
-	| "guard_hostile"
-	| "lock_item_key"
-	| "extra_key"
-	| "item_holder"
-	| "key_held"
-	| "final_guard"
-	| "final_guard_tier";
+export type ManifestRule = "schema" | ContentRule;
 
 const outside = (value: number, min: number, max: number) =>
 	value < min || value > max;
 const longerThan = (max: number) => (text: string) => [...text].length > max;
-const unknownIn = (catalogue: readonly string[]) => (id: string) =>
-	!catalogue.includes(id);
 
 /**
  * Checks a manifest for the room at `depth`, from 1, against its schema and then every rule of
@@ -77,7 +80,7 @@ export const validateManifest = (
 			: undefined;
 	const final = depth === ROOMS_PER_RUN;
 
-	const rules: Record<Exclude<ManifestRule, "schema">, boolean> = {
+	const rules: Record<ContentRule, boolean> = {
 		creature_count: outside(
 			creatures.length,
 			CREATURES_PER_ROOM.min,
@@ -98,12 +101,19 @@ export const validateManifest = (
 		gold_range: creatures.some((creature) =>
 			outside(creature.gold, CREATURE_GOLD_MIN, CREATURE_GOLD_MAX),
 		),
-		creature_sprite: creatures
-			.map((creature) => creature.sprite)
-			.some(unknownIn(CREATURE_SPRITES)),
-		item_sprite: items.map((item) => item.sprite).some(unknownIn(ITEM_SPRITES)),
-		hazard: unknownIn(HAZARDS)(manifest.hazard),
-		item_effect: items.map((item) => item.effect).some(unknownIn(ITEM_EFFECTS)),
+		creature_sprite: !isSubset(
+			CREATURE_SPRITES,
+			creatures.map((creature) => creature.sprite),
+		),
+		item_sprite: !isSubset(
+			ITEM_SPRITES,
+			items.map((item) => item.sprite),
+		),
+		hazard: !isSubset(HAZARDS, [manifest.hazard]),
+		item_effect: !isSubset(
+			ITEM_EFFECTS,
+			items.map((item) => item.effect),
+		),
 		health_tier: creatures.some(
 			(creature) => !Object.hasOwn(HEALTH_TIER_HP, creature.tier),
 		),
@@ -120,9 +130,7 @@ export const validateManifest = (
 		final_guard_tier:
 			final && guard !== undefined && guard.tier !== FINAL_GUARDIAN_TIER,
 	};
-	const broken = (Object.keys(rules) as (keyof typeof rules)[]).filter(
-		(rule) => rules[rule],
-	);
+	const broken = CONTENT_RULES.filter((rule) => rules[rule]);
 
 	return broken.length ? { ok: false, broken } : { ok: true, manifest };
 };
