@@ -1,5 +1,5 @@
 import { PLAYER_MAX_HP } from "#config";
-import type { ItemEffect } from "#contract/catalogues.ts";
+import { type ItemEffect, TILE } from "#contract/catalogues.ts";
 import type {
 	Creature,
 	HeldItem,
@@ -24,10 +24,11 @@ type Options = {
  * a digit `n` creature `c<n>`, and any other lowercase letter a board item named by `items[].at`.
  * The reserved exit tile is the exit's one floor neighbour.
  *
- * A creature exists only if `options.creatures` has an entry for its digit (`{}` will do). Unless
- * `options` says otherwise the room is at depth 1, creatures are hostile with 4 health and no gold
- * or items, the exit is guarded by `c1`, and the player has full health, no gold, an empty
- * inventory and no key.
+ * A creature exists only if `options.creatures` has an entry for its digit (`{}` will do). Throws
+ * on any character the map and `options` do not account for, on a holder that is not a creature,
+ * and unless each placed thing is drawn exactly once. Unless `options` says otherwise the room is
+ * at depth 1, creatures are hostile with 4 health and no gold or items, the exit is guarded by
+ * `c1`, and the player has full health, no gold, an empty inventory and no key.
  */
 export function roomFromMap(map: string[], options: Options = {}): RoomState {
 	const find = (char: string) => {
@@ -40,12 +41,28 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 		return found;
 	};
 	const only = (char: string) => {
-		const [position] = find(char);
-		if (!position) throw new Error(`map has no ${char}`);
+		const [position, ...others] = find(char);
+		if (!position || others.length > 0) {
+			throw new Error(`map needs exactly one ${char}`);
+		}
 		return position;
 	};
 
-	const exit = only("X");
+	const legend = new Set<string>([
+		...Object.values(TILE),
+		"P",
+		"~",
+		...Object.keys(options.creatures ?? {}),
+		...(options.items ?? []).flatMap(({ at, holder }) =>
+			holder ? [] : (at ?? []),
+		),
+	]);
+	const unknown = [...map.join("")].find((c) => !legend.has(c));
+	if (unknown !== undefined) {
+		throw new Error(`map has the unknown character ${unknown}`);
+	}
+
+	const exit = only(TILE.exit);
 	const reservedTile = (
 		[
 			[exit[0], exit[1] - 1],
@@ -55,7 +72,7 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 		] as Position[]
 	).find(([x, y]) => {
 		const c = map[y]?.[x];
-		return c !== undefined && c !== "#" && c !== "X";
+		return c !== undefined && c !== TILE.wall && c !== TILE.exit;
 	});
 	if (!reservedTile) throw new Error("exit has no floor neighbour");
 
@@ -75,7 +92,9 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 	const items: RoomItem[] = (options.items ?? []).map(
 		({ id, effect, at, holder }) => {
 			if (holder) {
-				creatures.find((c) => c.id === holder)?.items.push(id);
+				const creature = creatures.find((c) => c.id === holder);
+				if (!creature) throw new Error(`no creature ${holder} for ${id}`);
+				creature.items.push(id);
 				return { id, effect, position: null };
 			}
 			return { id, effect, position: only(at ?? "") };
@@ -84,7 +103,7 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 
 	return {
 		depth: options.depth ?? 1,
-		tiles: map.map((row) => row.replace(/[^#X]/g, ".")),
+		tiles: map.map((row) => row.replace(/[^#X]/g, TILE.floor)),
 		exit: {
 			position: exit,
 			reservedTile,
