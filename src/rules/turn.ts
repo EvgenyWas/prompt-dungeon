@@ -1,4 +1,4 @@
-import { clamp, sortBy } from "es-toolkit";
+import { clamp, dropWhile, maxBy, sortBy, takeWhile } from "es-toolkit";
 
 import {
 	CREATURE_ATTACK_DAMAGE,
@@ -681,12 +681,12 @@ const normalise = (
 	const success = entries("on_success", proposal.check?.on_success ?? []);
 	const failures = entries("on_failure", proposal.check?.on_failure ?? []);
 	const received = [...setup, ...success, ...failures];
-	const first = setup.findIndex(rollNeeding);
-	const moving = first < 0 ? [] : setup.slice(first);
+	const rollFree = (entry: Entry) => !rollNeeding(entry);
+	const moving = dropWhile(setup, rollFree);
 	const onSuccess = inList("on_success", [...moving, ...success]);
-	const hasCheck = proposal.check !== undefined || first >= 0;
+	const hasCheck = proposal.check !== undefined || moving.length > 0;
 	return {
-		setup: inList("setup", first < 0 ? setup : setup.slice(0, first)),
+		setup: inList("setup", takeWhile(setup, rollFree)),
 		onSuccess,
 		onFailure: inList("on_failure", failures),
 		check: hasCheck
@@ -773,11 +773,9 @@ export const resolve = (
 			];
 		const asked =
 			proposed.difficulty ?? (gated ? minimum : DEFAULT_ADDED_DIFFICULTY);
-		const difficulty =
-			gated &&
-			DIFFICULTY_ORDER.indexOf(asked) < DIFFICULTY_ORDER.indexOf(minimum)
-				? minimum
-				: asked;
+		const difficulty = gated
+			? maxBy([asked, minimum], (d) => DIFFICULTY_ORDER.indexOf(d))
+			: asked;
 		const mood = clamp(proposed.mood ?? 0, MOOD_MIN, MOOD_MAX);
 		const target = gated
 			? Math.max(TARGET[difficulty] - mood, TARGET[minimum])
