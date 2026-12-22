@@ -1,0 +1,2 @@
+# Copy to .dev.vars. Empty keeps the fake transcriber; workers-ai makes real, billed calls.
+AI_CLIENT=

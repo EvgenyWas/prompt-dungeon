@@ -23,6 +23,8 @@ export default defineConfig({
 					cloudflareTest({
 						wrangler: { configPath: "./wrangler.jsonc" },
 						remoteBindings: false,
+						// Over whatever a local `.dev.vars` says: tests only ever use the fake.
+						miniflare: { bindings: { AI_CLIENT: "" } },
 					}),
 				],
 				test: { name: "worker", include: ["src/**/*.worker.test.ts"] },

@@ -3,9 +3,25 @@
 	"name": "prompt-dungeon",
 	"main": "src/server/index.ts",
 	"compatibility_date": "2026-12-10",
+	// The `agents` package needs it.
+	"compatibility_flags": ["nodejs_compat"],
 	"send_metrics": false,
 	"assets": {
 		"not_found_handling": "single-page-application",
 		"run_worker_first": ["/auth/*", "/api/*", "/agents/*"]
+	},
+	"ai": { "binding": "AI" },
+	"durable_objects": {
+		"bindings": [{ "name": "SESSION_ACTOR", "class_name": "SessionActor" }]
+	},
+	"exports": {
+		"SessionActor": { "type": "durable-object", "storage": "sqlite" }
+	},
+	"vars": {
+		// The AI Gateway every transcription call goes through.
+		"AI_GATEWAY_ID": "prompt-dungeon",
+		// Only `workers-ai` makes real, billed calls. Empty in this spike so the fake is the default,
+		// where ADR 0027 gives production `workers-ai`.
+		"AI_CLIENT": ""
 	}
 }
