@@ -1,3 +1,13 @@
+/** The identifier of the player wherever an entity is named (ADR 0004). */
+export const PLAYER_ID = "player";
+/** The identifier of the room's exit as the target of a move (ADR 0004). */
+export const EXIT_ID = "exit";
+
+/** The characters of a room's layout rows (ADR 0008). */
+export const TILE = { wall: "#", floor: ".", exit: "X" } as const;
+/** One of the `TILE` characters. */
+export type Tile = (typeof TILE)[keyof typeof TILE];
+
 /**
  * What an item does (ADR 0004): using `heal` restores the player and using `harm` damages a
  * creature. Holding the `key` clears a lock; it cannot be used, given or destroyed. A `trinket`

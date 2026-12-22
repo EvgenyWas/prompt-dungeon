@@ -1,4 +1,5 @@
 import { HAZARD_DAMAGE } from "#config";
+import { EXIT_ID, PLAYER_ID, TILE } from "#contract/catalogues.ts";
 import type { Action } from "#contract/proposal.ts";
 import {
 	findCreature,
@@ -24,7 +25,7 @@ const add = (p: Position, d: Position): Position => [p[0] + d[0], p[1] + d[1]];
 const tileKey = (p: Position) => `${p[0]},${p[1]}`;
 
 const moverPosition = (state: RoomState, mover: string) =>
-	mover === "player"
+	mover === PLAYER_ID
 		? state.player.position
 		: findCreature(state, mover)?.position;
 
@@ -33,8 +34,8 @@ const moverPosition = (state: RoomState, mover: string) =>
  * creature, defeated ones included. The mover's own tile does not block it.
  */
 export const isBlocked = (state: RoomState, p: Position, mover: string) =>
-	state.tiles[p[1]]?.[p[0]] !== "." ||
-	(mover !== "player" && samePosition(state.player.position, p)) ||
+	state.tiles[p[1]]?.[p[0]] !== TILE.floor ||
+	(mover !== PLAYER_ID && samePosition(state.player.position, p)) ||
 	state.creatures.some(
 		(creature) => creature.id !== mover && samePosition(creature.position, p),
 	);
@@ -44,13 +45,13 @@ const endTiles = (
 	mover: string,
 	target: string,
 ): Position[] => {
-	if (target === "exit") return [state.exit.reservedTile];
+	if (target === EXIT_ID) return [state.exit.reservedTile];
 	const item = findRoomItem(state, target);
 	if (item?.position) return [item.position];
 	const entity = item ? holderOf(state, target)?.id : target;
 	if (entity === undefined || entity === mover) return [];
 	const anchor =
-		entity === "player"
+		entity === PLAYER_ID
 			? state.player.position
 			: findCreature(state, entity)?.position;
 	return anchor ? SEARCH_ORDER.map((d) => add(anchor, d)) : [];
@@ -133,7 +134,7 @@ export const stepPath = (
  */
 export const walk = (state: RoomState, mover: string, path: Position[]) => {
 	let health =
-		mover === "player"
+		mover === PLAYER_ID
 			? state.player.health
 			: (findCreature(state, mover)?.health ?? 0);
 	const hazardEntries: number[] = [];
@@ -155,7 +156,7 @@ const reachableByPlayer = (state: RoomState) => {
 	for (let head = 0; head < queue.length; head += 1) {
 		for (const delta of SEARCH_ORDER) {
 			const next = add(queue[head] as Position, delta);
-			if (seen.has(tileKey(next)) || isBlocked(state, next, "player")) {
+			if (seen.has(tileKey(next)) || isBlocked(state, next, PLAYER_ID)) {
 				continue;
 			}
 			seen.add(tileKey(next));
