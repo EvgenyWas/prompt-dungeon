@@ -25,3 +25,32 @@ export type ItemEffect = (typeof ITEM_EFFECTS)[number];
 
 /** The names an `effect` action may use. An effect is only shown; it changes no state. */
 export const VISUAL_EFFECTS = ["spark", "smoke", "flash", "shake"] as const;
+
+/** The sprites a creature in a room manifest may name (ADR 0016). Catalogues only grow. */
+export const CREATURE_SPRITES = [
+	"goblin",
+	"skeleton",
+	"rat",
+	"bat",
+	"spider",
+	"slime",
+	"orc",
+	"ghost",
+	"wizard",
+] as const;
+
+/** The sprites an item in a room manifest may name; no identifier is also a creature sprite. */
+export const ITEM_SPRITES = [
+	"potion",
+	"dagger",
+	"key",
+	"scroll",
+	"bread",
+	"torch",
+	"gem",
+	"bone",
+	"mushroom",
+] as const;
+
+/** The hazards a room manifest may name. */
+export const HAZARDS = ["spikes", "fire", "acid"] as const;
