@@ -101,7 +101,7 @@ export type EffectRecord = {
 export type CheckRecord = {
 	/** After a gated check is raised to the room's minimum. */
 	difficulty: Difficulty;
-	/** The narrator's bias, which lowers the target; after the clamp to `MOOD_MIN..MOOD_MAX`. */
+	/** The narrator's bias, which is subtracted from the target; after the clamp to `MOOD_MIN..MOOD_MAX`. */
 	mood: number;
 	/** The model's difficulty before any raise; `null` for a server-added check. */
 	proposedDifficulty: Difficulty | null;
@@ -142,8 +142,9 @@ type Entry = {
 	location: Location;
 	index: number;
 	action: Action;
-	/** Where normalisation put it; a plain action counts as `setup`. */
+	/** The list normalisation put it in, which may differ from `location`. */
 	list: List;
+	/** `null` until numbered, and for good if the size cut it. */
 	position: number | null;
 	/** `null` until the action is judged. */
 	verdict: "applied" | "rejected" | null;
@@ -157,7 +158,7 @@ type Event =
 
 /** The working copy that applied actions change, with what the per-turn caps count. */
 type Turn = {
-	/** A clone of the starting room, changed in place. */
+	/** The room as the turn has changed it so far; the caller's room is left untouched. */
 	state: RoomState;
 	/** Gold the player has taken from creatures. */
 	gold: number;
@@ -165,7 +166,7 @@ type Turn = {
 	heal: number;
 	/** Damage from `change_hp` and items, by creature id. */
 	damage: Record<string, number>;
-	/** Attempted actions and their effects, in the order they happened. */
+	/** Attempted actions and what the server did, in the order it happened. */
 	events: Event[];
 	/** Set once no further action can apply. */
 	ended: "exit_opened" | "won" | "lost" | null;
