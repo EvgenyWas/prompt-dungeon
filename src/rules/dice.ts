@@ -1,8 +1,13 @@
 const GAMMA = 0x9e3779b97f4a7c15n;
 const TWO_POW_64 = 1n << 64n;
 
-/** A stream of draws: a 16-digit lowercase hexadecimal key and the index of its next unused draw. */
-export type DiceStream = { key: string; counter: number };
+/** A stream of draws. */
+export type DiceStream = {
+	/** 16 lowercase hexadecimal digits. */
+	key: string;
+	/** The index of the next unused draw. */
+	counter: number;
+};
 
 const u64 = (value: bigint) => BigInt.asUintN(64, value);
 
