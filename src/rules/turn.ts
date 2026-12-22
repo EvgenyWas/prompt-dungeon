@@ -22,7 +22,7 @@ import {
 	STEP_TILES_MIN,
 	TARGET,
 } from "#config";
-import { VISUAL_EFFECTS } from "#contract/catalogues.ts";
+import { EXIT_ID, PLAYER_ID, VISUAL_EFFECTS } from "#contract/catalogues.ts";
 import type { Action, FlatProposal, Proposal } from "#contract/proposal.ts";
 import { NOT_EVALUATED, type ReasonCode } from "#contract/reason-codes.ts";
 import { type DiceStream, rollD20 } from "#rules/dice.ts";
@@ -220,8 +220,8 @@ type Kind =
 	| "inventory_item";
 
 const kindOf = (state: RoomState, id: string): Kind | null => {
-	if (id === "player") return "player";
-	if (id === "exit") return "exit";
+	if (id === PLAYER_ID) return "player";
+	if (id === EXIT_ID) return "exit";
 	if (findCreature(state, id)) return "creature";
 	const item = findRoomItem(state, id);
 	if (item) return item.position ? "board_item" : "held_item";
@@ -251,7 +251,8 @@ const allowedOnFailure = (state: RoomState, action: Action) => {
 			return true;
 		case "change_gold":
 			return (
-				action.from === "player" && findCreature(state, action.to) !== undefined
+				action.from === PLAYER_ID &&
+				findCreature(state, action.to) !== undefined
 			);
 		case "set_disposition": {
 			const creature = findCreature(state, action.entity);
@@ -286,7 +287,7 @@ type Plan = (turn: Turn, entry: Entry) => void;
 const moverStop = (state: RoomState, mover: string, path: Position[]) => {
 	const walked = walk(state, mover, path);
 	const start =
-		mover === "player"
+		mover === PLAYER_ID
 			? state.player.position
 			: (findCreature(state, mover) as Creature).position;
 	return { walked, stop: walked.path.at(-1) ?? start };
@@ -341,7 +342,7 @@ const evaluate = (
 			return (t, entry) => {
 				entry.path = walked.path;
 				const moved =
-					mover === "player"
+					mover === PLAYER_ID
 						? t.state.player
 						: (findCreature(t.state, mover) as Creature);
 				moved.position = stop;
@@ -351,7 +352,7 @@ const evaluate = (
 					);
 				}
 				moved.health = walked.health;
-				if (mover === "player") checkLoss(t);
+				if (mover === PLAYER_ID) checkLoss(t);
 				else defeatIfDown(t, moved as Creature);
 			};
 		}
@@ -543,7 +544,7 @@ const evaluate = (
 			if (!isObstacleCleared(state)) return "obstacle_not_cleared";
 			return (t) => {
 				if (t.state.depth >= ROOMS_PER_RUN) {
-					t.events.push(effect("won", "player"));
+					t.events.push(effect("won", PLAYER_ID));
 					t.ended = "won";
 					return;
 				}
@@ -604,7 +605,7 @@ const defeatIfDown = (turn: Turn, creature: Creature) => {
 
 const checkLoss = (turn: Turn) => {
 	if (turn.state.player.health > 0 || turn.ended === "lost") return;
-	turn.events.push(effect("lost", "player"));
+	turn.events.push(effect("lost", PLAYER_ID));
 	turn.ended = "lost";
 };
 
@@ -616,7 +617,7 @@ const hurtPlayer = (
 ) => {
 	turn.state.player.health = Math.max(0, turn.state.player.health - amount);
 	turn.events.push(
-		effect(kind, "player", attacker ? { attacker, amount } : { amount }),
+		effect(kind, PLAYER_ID, attacker ? { attacker, amount } : { amount }),
 	);
 	checkLoss(turn);
 };
