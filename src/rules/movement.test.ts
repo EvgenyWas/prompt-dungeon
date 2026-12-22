@@ -7,7 +7,12 @@ import {
 	walk,
 	wouldTrapPlayer,
 } from "#rules/movement.ts";
-import { isNextTo, isOnOrNextTo } from "#rules/room.ts";
+import {
+	isNextTo,
+	isOnOrNextTo,
+	type Position,
+	type RoomState,
+} from "#rules/room.ts";
 import { roomFromMap } from "../../test/room-map.ts";
 
 describe("blocking", () => {
@@ -146,13 +151,13 @@ describe("move_to paths", () => {
 		const room = roomFromMap(["#####", "#P.1#", "##X##"], {
 			creatures: { 1: {} },
 		});
-		const onItem = {
+		const onItem: RoomState = {
 			...room,
 			items: [
 				{
 					id: "i3",
-					effect: "heal" as const,
-					position: [3, 1] as [number, number],
+					effect: "heal",
+					position: [3, 1],
 				},
 			],
 		};
@@ -188,7 +193,7 @@ describe("walking a path", () => {
 	const room = roomFromMap(["#######", "#P~.~.#", "###X###"], {
 		player: { health: 2 },
 	});
-	const path: [number, number][] = [
+	const path: Position[] = [
 		[2, 1],
 		[3, 1],
 		[4, 1],
@@ -196,7 +201,10 @@ describe("walking a path", () => {
 	];
 
 	test("costs hazard damage per entry and records each entry's path index", () => {
-		const healthy = { ...room, player: { ...room.player, health: 5 } };
+		const healthy: RoomState = {
+			...room,
+			player: { ...room.player, health: 5 },
+		};
 
 		expect(walk(healthy, "player", path)).toEqual({
 			path,
@@ -206,7 +214,10 @@ describe("walking a path", () => {
 	});
 
 	test("stops on the hazard tile where health reaches 0", () => {
-		const fragile = { ...room, player: { ...room.player, health: 1 } };
+		const fragile: RoomState = {
+			...room,
+			player: { ...room.player, health: 1 },
+		};
 
 		expect(walk(fragile, "player", path)).toEqual({
 			path: [[2, 1]],
@@ -217,9 +228,9 @@ describe("walking a path", () => {
 	});
 
 	test("standing on a hazard at the start costs nothing", () => {
-		const onHazard = {
+		const onHazard: RoomState = {
 			...room,
-			player: { ...room.player, position: [2, 1] as [number, number] },
+			player: { ...room.player, position: [2, 1] },
 		};
 
 		expect(walk(onHazard, "player", [[3, 1]]).hazardEntries).toEqual([]);

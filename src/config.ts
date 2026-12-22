@@ -22,6 +22,8 @@ export const MIN_DIFFICULTY_BY_ROOM = {
 	4: "medium",
 	5: "medium",
 } as const;
+/** A room of a run, from 1. */
+export type RoomDepth = keyof typeof MIN_DIFFICULTY_BY_ROOM;
 /** A creature's starting health, by the health tier its room manifest gives it. */
 export const HEALTH_TIER_HP = { weak: 2, normal: 4, tough: 7 } as const;
 /** The health tier the final room's guard must have (ADR 0016). */

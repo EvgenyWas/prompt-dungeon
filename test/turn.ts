@@ -1,3 +1,5 @@
+import { isNull, omitBy } from "es-toolkit";
+
 import { PLAYER_MAX_HP } from "#config";
 import type { Action, Proposal } from "#contract/proposal.ts";
 import { type DiceStream, rollD20 } from "#rules/dice.ts";
@@ -18,16 +20,8 @@ export const reasons = (result: TurnResolution) =>
 	result.record.actions.map((a) => a.reason);
 export const verdicts = (result: TurnResolution) =>
 	result.record.actions.map((a) => a.verdict);
+/** The effects without the fields that do not apply to them. */
 export const effects = (result: TurnResolution) =>
-	result.record.effects.map(
-		({ seq, kind, entity, attacker, amount, pathIndex }) => ({
-			seq,
-			kind,
-			...(entity !== null && { entity }),
-			...(attacker !== null && { attacker }),
-			...(amount !== null && { amount }),
-			...(pathIndex !== null && { pathIndex }),
-		}),
-	);
+	result.record.effects.map((effect) => omitBy(effect, isNull));
 
 export const plain = (...actions: Action[]): Proposal => ({ actions });

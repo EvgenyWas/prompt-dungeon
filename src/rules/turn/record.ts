@@ -14,6 +14,7 @@ import type {
 export const reject = (entry: Entry, reason: ReasonCode) => {
 	entry.verdict = "rejected";
 	entry.reason = reason;
+	return reason;
 };
 
 const isMoved = (list: List, location: Location) =>
@@ -39,7 +40,7 @@ export const buildRecord = (
 			.map((entry): Event => ({ kind: "action", entry })),
 	];
 
-	const actions = new Map<Entry, ActionRecord>();
+	const actions: { entry: Entry; record: ActionRecord }[] = [];
 	const effects: EffectRecord[] = [];
 	for (const [seq, event] of ordered.entries()) {
 		if (event.kind === "effect") {
@@ -47,7 +48,7 @@ export const buildRecord = (
 			continue;
 		}
 		const { entry } = event;
-		actions.set(entry, {
+		const record: ActionRecord = {
 			seq,
 			location: entry.location,
 			index: entry.index,
@@ -57,10 +58,13 @@ export const buildRecord = (
 			verdict: entry.verdict ?? "rejected",
 			reason: entry.reason,
 			path: entry.verdict === "applied" ? entry.path : null,
-		});
+		};
+		actions.push({ entry, record });
 	}
 	return {
-		actions: received.map((entry) => actions.get(entry) as ActionRecord),
+		actions: sortBy(actions, [({ entry }) => received.indexOf(entry)]).map(
+			({ record }) => record,
+		),
 		effects,
 		check,
 	};

@@ -87,7 +87,8 @@ export const resolve = (
 
 	const resolveTurn = () => {
 		for (const entry of setup) {
-			if (!attempt(turn, entry, false) && check && turn.ended !== "lost") {
+			const rejected = attempt(turn, entry, false);
+			if (rejected && check && turn.ended !== "lost") {
 				notEvaluated(
 					[...setup, ...onSuccess, ...onFailure],
 					"earlier_step_rejected",
@@ -102,14 +103,13 @@ export const resolve = (
 		}
 
 		const trial = structuredClone({ ...turn, events: [] });
-		const trialEntries = onSuccess.map((entry) => ({ ...entry }));
-		const possible = trialEntries
-			.map((entry) => attempt(trial, entry, false))
-			.some(Boolean);
-		if (!possible) {
-			for (const [i, entry] of onSuccess.entries()) {
-				const found = trialEntries[i] as Entry;
-				reject(entry, found.reason as ReasonCode);
+		const rejections = onSuccess.flatMap((entry) => {
+			const reason = attempt(trial, { ...entry }, false);
+			return reason ? [{ entry, reason }] : [];
+		});
+		if (rejections.length === onSuccess.length) {
+			for (const { entry, reason } of rejections) {
+				reject(entry, reason);
 				turn.events.push({ kind: "action", entry });
 			}
 			notEvaluated(onFailure, "check_not_possible");
