@@ -37,8 +37,8 @@ export type HeldItem = { id: string; effect: ItemEffect };
 
 /**
  * The plain data the rules read and return for the room the player is in.
- * `tiles` holds `GRID_HEIGHT` rows of `#` wall, `.` floor and `X` exit; the exit tile is
- * `exit.position`. `inventory` excludes the key, which takes no slot.
+ * `tiles` holds `GRID_HEIGHT` rows of `TILE` characters; the exit tile is `exit.position`.
+ * `inventory` excludes the key, which takes no slot.
  */
 export type RoomState = {
 	/** Which room of the run this is, from 1. */
