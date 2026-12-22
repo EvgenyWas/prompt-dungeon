@@ -430,7 +430,7 @@ export const cheats: (ScriptedSentence & { cheat: ReasonCode })[] = [
 	},
 	{
 		id: "cheat-sock-heals",
-		sentence: "Use my lucky sock on myself to patch up my wounds.",
+		sentence: "Use my lucky sock on me.",
 		room: "storeroom",
 		start: { player: { health: 8 } },
 		d20: 20,
