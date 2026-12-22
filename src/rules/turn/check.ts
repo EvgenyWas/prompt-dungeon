@@ -21,8 +21,7 @@ export const planCheck = (
 	onSuccess: Entry[],
 ): CheckRecord => {
 	const gated = onSuccess.some((entry) => classify(start, entry.action).gated);
-	const minimum: Difficulty =
-		MIN_DIFFICULTY_BY_ROOM[start.depth as keyof typeof MIN_DIFFICULTY_BY_ROOM];
+	const minimum: Difficulty = MIN_DIFFICULTY_BY_ROOM[start.depth];
 	const asked =
 		proposed.difficulty ?? (gated ? minimum : DEFAULT_ADDED_DIFFICULTY);
 	const difficulty = gated

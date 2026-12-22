@@ -5,7 +5,7 @@ import {
 	MAX_DAMAGE_PER_CREATURE_PER_TURN,
 } from "#config";
 import { PLAYER_ID } from "#contract/catalogues.ts";
-import { type Creature, findCreature, isNextTo } from "#rules/room.ts";
+import { type Creature, isNextTo } from "#rules/room.ts";
 import type { EffectRecord, Event, Turn } from "#rules/turn/types.ts";
 
 export const overDamageCap = (turn: Turn, id: string, amount: number) =>
@@ -26,9 +26,12 @@ export const effect = (
 	},
 });
 
-export const hurtCreature = (turn: Turn, id: string, amount: number) => {
-	turn.damage[id] = (turn.damage[id] ?? 0) + amount;
-	const creature = findCreature(turn.state, id) as Creature;
+export const hurtCreature = (
+	turn: Turn,
+	creature: Creature,
+	amount: number,
+) => {
+	turn.damage[creature.id] = (turn.damage[creature.id] ?? 0) + amount;
 	creature.health = Math.max(0, creature.health - amount);
 	defeatIfDown(turn, creature);
 };
