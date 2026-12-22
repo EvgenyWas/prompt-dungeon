@@ -300,6 +300,86 @@
 										"message": "Browser-only package: React and the agents client modules belong in src/app/ (ADR 0030)."
 									},
 									{
+										"group": ["xstate"],
+										"importNamePattern": "(transition|initialTransition|SnapshotFrom|EventFromLogic|StateValueFrom|ExecutableActionsFrom)",
+										"invertImportNamePattern": true,
+										"message": "No live actor in src/server/: outside machines/, xstate gives only transition, initialTransition and the type helpers (ADR 0028)."
+									},
+									{
+										"group": ["xstate/**"],
+										"message": "No live actor in src/server/: outside machines/, xstate gives only transition, initialTransition and the type helpers (ADR 0028)."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "(random|randomInt|sample|sampleSize|shuffle|default)",
+										"message": "es-toolkit's random helpers use Math.random. Draw from the seeded stream instead (ADR 0021, ADR 0029)."
+									},
+									{
+										"group": ["es-toolkit", "es-toolkit/**"],
+										"importNamePattern": "[A-Za-z0-9_$]+",
+										"invertImportNamePattern": true,
+										"message": "Import es-toolkit functions by name: a namespace import hides the random helpers from the lint (ADR 0029)."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/server/machines/**", "!**/*.test.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"#server/**",
+											"#rules/**",
+											"#app/**",
+											"**/..",
+											"**/../**"
+										],
+										"message": "src/server/machines/ reaches only #contract/, #config and, with ./, its own files."
+									},
+									{
+										"group": [
+											"react",
+											"react/**",
+											"react-dom",
+											"react-dom/**",
+											"agents/client",
+											"agents/react",
+											"agents/voice/client",
+											"agents/voice/react"
+										],
+										"message": "Browser-only package: React and the agents client modules belong in src/app/ (ADR 0030)."
+									},
+									{
+										"group": [
+											"agents",
+											"agents/**",
+											"cloudflare:*",
+											"node:*",
+											"node:*/**"
+										],
+										"message": "A machine file imports no agents or platform module (ADR 0028)."
+									},
+									{
+										"group": ["xstate"],
+										"importNamePattern": "(setup|SnapshotFrom|EventFromLogic|StateValueFrom|ExecutableActionsFrom)",
+										"invertImportNamePattern": true,
+										"message": "A server machine file imports only setup and the type helpers from xstate (ADR 0028)."
+									},
+									{
+										"group": ["xstate/**"],
+										"message": "A server machine file imports only setup and the type helpers from xstate (ADR 0028)."
+									},
+									{
 										"group": ["es-toolkit", "es-toolkit/**"],
 										"importNamePattern": "(random|randomInt|sample|sampleSize|shuffle|default)",
 										"message": "es-toolkit's random helpers use Math.random. Draw from the seeded stream instead (ADR 0021, ADR 0029)."
