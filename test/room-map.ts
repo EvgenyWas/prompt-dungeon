@@ -24,8 +24,9 @@ type Options = {
  * a digit `n` creature `c<n>`, and any other lowercase letter a board item named by `items[].at`.
  * The reserved exit tile is the exit's one floor neighbour.
  *
- * Unless `options` says otherwise the room is at depth 1, creatures are hostile with 4 health and
- * no gold or items, the exit is guarded by `c1`, and the player has full health, no gold, an empty
+ * A creature exists only if `options.creatures` has an entry for its digit (`{}` will do). Unless
+ * `options` says otherwise the room is at depth 1, creatures are hostile with 4 health and no gold
+ * or items, the exit is guarded by `c1`, and the player has full health, no gold, an empty
  * inventory and no key.
  */
 export function roomFromMap(map: string[], options: Options = {}): RoomState {
