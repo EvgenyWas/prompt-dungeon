@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-21
 ---
 
@@ -39,9 +39,10 @@ No machine runs on both sides, so no shared folder, alias or TypeScript config e
 
 | Folder | Denied, besides what its parent folder is denied |
 |---|---|
-| `src/server/machines/` | `#server/**`, `#rules/**`, the Worker-only packages, and every name of `xstate` except `setup` and types |
+| `src/server/machines/` | `#server/**`, `#rules/**`, the Worker-only packages, and every name of `xstate` except `setup` and the type helpers |
 | `src/app/machines/` | `#app/**`, `#rules/**` and the browser-only packages |
 
+- **Types are named too.** Biome 2.6.11 matches a type import by its name as it does a value import (probed on 2026-12-22), so both `xstate` patterns list the type helpers they let through.
 - **An override repeats its parent's patterns.** In Biome a later override replaces the options of `noRestrictedImports` and does not add to them (probed on 2026-12-22 with Biome 2.6.11), so each `machines/` override carries the patterns of its parent folder as well, the random-helper ban of [0029](0029-es-toolkit-for-general-utilities.md) included. A machine file reaches another file of its folder with `./`.
 - **`xstate` runs anywhere,** so it joins neither package list of [0030](0030-import-rules-are-deny-lists.md).
 - **`@xstate/react` is browser-only.** It joins that list.
@@ -126,7 +127,7 @@ The Worker's bundle size and start-up time with `xstate` were not measured.
 
 ## Acceptance
 
-This record stays `proposed` until the first machine lands. The pull request that adds that machine also adds `xstate`, its side's `machines/` folder with its lint rules and probes, and `@xstate/react` if it is a browser machine, and sets the status to `accepted`. Two things are still unproven until then:
+This record was accepted with the first machines, run and turn stage, which added `xstate` and `src/server/machines/` with its lint rules and probes. `@xstate/react` comes with the first browser machine. Two things are still unproven:
 
 - **Wire messages as machine events.** The wire message schemas are not in the code yet, so no machine has been compiled against the real ones. A throwaway probe on 2026-12-22 compiled a machine against two sample messages inferred from Valibot schemas: a parsed message was sent unchanged, and `tsc` refused a missing field and an unknown type.
 - **The Worker's side of the cost.** Bundle size and start-up time of the Worker with `xstate` are measured when the session actor is first built with a machine.
