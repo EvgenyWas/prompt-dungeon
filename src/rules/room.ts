@@ -1,4 +1,4 @@
-import type { ItemEffect } from "#contract/catalogues.ts";
+import type { ItemEffect, TileRow } from "#contract/catalogues.ts";
 import type { Action } from "#contract/proposal.ts";
 
 /** `[x, y]`, zero-based from the top-left tile; `x` grows east and `y` south (ADR 0006). */
@@ -43,7 +43,7 @@ export type HeldItem = { id: string; effect: ItemEffect };
 export type RoomState = {
 	/** Which room of the run this is, from 1. */
 	depth: number;
-	tiles: string[];
+	tiles: TileRow[];
 	exit: {
 		/** The exit's wall tile. */
 		position: Position;
