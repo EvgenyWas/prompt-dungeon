@@ -3,11 +3,11 @@ status: proposed
 date: 2026-12-21
 ---
 
-# Lifecycles are XState machines in one shared folder; the session actor drives them with the pure transition function
+# Lifecycles are XState machines beside the code that runs them; the session actor drives them with the pure transition function
 
-Every lifecycle with named states (the run, a turn, a socket connection, the microphone call and the screen) is defined once, as an XState machine in `src/machines/`. One machine definition holds the events it accepts, its states, the transitions between them, its guards and the names of the machine actions it asks for, so these cannot drift apart. The browser runs the machines as live actors through `@xstate/react`. The session actor never runs a live actor: it calls XState's pure `transition` function, which is synchronous, and goes on storing exactly what it stores today. The reason for using XState on both sides is one way to define, read and test every lifecycle; how a machine is run still differs by side.
+Every lifecycle with named states (the run, a turn, a socket connection, the microphone call and the screen) is defined once, as an XState machine beside the code that runs it: in `src/server/machines/` for the session actor and in `src/app/machines/` for the browser. One machine definition holds the events it accepts, its states, the transitions between them, its guards and the names of the machine actions it asks for, so these cannot drift apart. The browser runs the machines as live actors through `@xstate/react`. The session actor never runs a live actor: it calls XState's pure `transition` function, which is synchronous, and goes on storing exactly what it stores today. The reason for using XState on both sides is one way to define, read and test every lifecycle; how a machine is run still differs by side.
 
-This record changes no behaviour the earlier records fix. It settles two values they left open, the indicator's precedence and the first reconnect delay, and two browser cases they do not cover, a turn still waiting when the run ends and a failed run lookup ("In the browser"). Every other state, message, deadline and close code it names is already fixed by [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md), [0009](0009-voice-through-a-custom-flux-transcriber.md), [0010](0010-spectators-see-the-board-live-and-text-after-the-check.md), [0011](0011-event-log-in-the-actor-replays-in-r2.md), [0017](0017-turn-resolution-order.md), [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md) and [0023](0023-session-wire-messages-and-rejoin-history.md), and a machine that disagrees with them is wrong. It adds two packages and one folder, and it adds that folder to the layout of [0019](0019-toolchain-language-and-repo-layout.md) and to the deny-lists of [0030](0030-import-rules-are-deny-lists.md), as below; neither record is edited. [0020](0020-one-schema-for-the-contract.md) is untouched: the contract module stays the only definition of the wire messages.
+This record changes no behaviour the earlier records fix. It settles two values they left open, the indicator's precedence and the first reconnect delay, and two browser cases they do not cover, a turn still waiting when the run ends and a failed run lookup ("In the browser"). Every other state, message, deadline and close code it names is already fixed by [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md), [0009](0009-voice-through-a-custom-flux-transcriber.md), [0010](0010-spectators-see-the-board-live-and-text-after-the-check.md), [0011](0011-event-log-in-the-actor-replays-in-r2.md), [0017](0017-turn-resolution-order.md), [0022](0022-every-model-call-has-a-deadline-and-a-token-ceiling.md) and [0023](0023-session-wire-messages-and-rejoin-history.md), and a machine that disagrees with them is wrong. It adds two packages and a `machines/` subfolder in `src/server/` and in `src/app/`, with an import rule for each that narrows the deny-lists of [0030](0030-import-rules-are-deny-lists.md), as below; neither that record nor [0019](0019-toolchain-language-and-repo-layout.md) is edited. [0020](0020-one-schema-for-the-contract.md) is untouched: the contract module stays the only definition of the wire messages.
 
 ## Words
 
@@ -19,30 +19,35 @@ XState calls the typed input of a machine an event and a side effect of a transi
 ## Rules
 
 - **Package.** `xstate` 5.33.5 and `@xstate/react` 6.1.0, pinned exactly ([0019](0019-toolchain-language-and-repo-layout.md)). Both are MIT; `xstate` has no runtime dependency. XState 6 is in beta and is not used (below).
-- **One file, one machine, one definition.** Each lifecycle is one file in `src/machines/` that exports one machine built with `setup({ types, actions, guards, delays }).createMachine({ ... })`. That call is the single interface: the machine event union is declared in `types`, and the states and transitions in the config. Every other type (the state names, the snapshot, the machine events a caller may send) is derived from the machine's type and never written a second time.
-- **Machine events come from the contract where the contract has them.** A machine that consumes wire messages takes them as its machine events unchanged: the union members are the types inferred from the contract's Valibot schemas, `game.` prefix included, with no mapping layer. A machine event that is not a wire message is declared in the machine's own file, named `<machine>.<what>` in lowercase, and never starts with `game.`.
+- **One file, one machine, one definition.** Each lifecycle is one file in its side's `machines/` folder that exports one machine built with `setup({ types, actions, guards, delays }).createMachine({ ... })`. That call is the single interface: the machine event union is declared in `types`, and the states and transitions in the config. Every other type (the state names, the snapshot, the machine events a caller may send) is derived from the machine's type and never written a second time.
+- **Machine events come from the contract where the contract has them.** A machine that consumes wire messages takes them as its machine events unchanged: the union members are the types inferred from the contract's Valibot schemas, `game.` prefix included, with no mapping layer. A machine event that is not a wire message is declared in the machine's own file, named `<machine>.<what>` in lowercase, and never starts with `game.`. The types are imported with `import type`, so a machine file loads no schema. The contract is the only place the two sides share event types: neither side imports the other's machines, and a machine's own events stay on its side.
 - **State names come from the contract where the contract has them.** A state the contract already names (`runStatus`, the `stage` of a `pending` history entry) carries that exact value as its state name, and a unit test asserts that every value of the contract's picklist is a state name of the machine. A machine may have more states than the picklist, such as `archived`; those are not added to the contract.
 - **Parse before send.** XState 5 validates nothing at runtime. A wire message is parsed with its Valibot schema first, as [0023](0023-session-wire-messages-and-rejoin-history.md) already requires, and a malformed one is ignored before it reaches a machine.
 - **A machine holds no game state and decides nothing about the game.** The board stays in the synced state, and room state, dice, validation and verdicts stay in `src/rules/`. A machine says which state a lifecycle is in and which machine actions follow. Its context holds only what its transitions need, such as a `turnId` or a retry count.
-- **Machine files are pure.** `src/machines/` imports no React, no `agents` module and no platform module. A machine action that does IO is declared by name in the machine file and implemented where the machine is run: with `machine.provide` in the browser, and by the session actor from the list `transition` returns.
+- **Machine files are pure.** A machine file imports no React, no `agents` module and no platform module, on either side. A machine action that does IO is declared by name in the machine file and implemented where the machine is run: with `machine.provide` in the browser, and by the session actor from the list `transition` returns.
 - **What is not a machine.** The turn engine; the board and its playback; the scrubber position, the inspector drawer and form inputs, which are plain React state; the budget object, which this record does not evaluate.
 - **No hosted tooling.** `@statelyai/inspect` sends machine definitions and runtime events, turn text included, to stately.ai, and the Stately CLI's `push` uploads machine definitions to Stately Studio. Neither is added ([0001](0001-everything-runs-on-cloudflare.md), PRD 8.2). XState's own `inspect` callback is local and may be used in development.
 
 ## Layout
 
-`src/machines/` joins the layout of [0019](0019-toolchain-language-and-repo-layout.md): it holds the lifecycle machines, has the alias `#machines/*`, and is in the `include` list of both `tsconfig.app.json` and `tsconfig.worker.json`. Its import rules are deny-lists, as [0030](0030-import-rules-are-deny-lists.md) decides, each with a probe in `test/boundaries.test.ts`:
-
-| Folder | Denied |
+| Folder | Machines |
 |---|---|
-| `src/machines/` | `#rules/**`, `#server/**`, `#app/**`, and both the browser-only and the Worker-only packages |
-| `src/contract/`, `src/config.ts`, `src/rules/` | `#machines/**`, added to what [0030](0030-import-rules-are-deny-lists.md) denies them |
-| `src/app/`, `src/server/` | Nothing new for folders: both may import `#machines/**` |
+| `src/server/machines/` | Run, turn stage |
+| `src/app/machines/` | Turn view, connection, microphone, screen |
 
-- **`xstate` runs anywhere,** so it needs no entry.
-- **`@xstate/react` is browser-only.** It joins that list, and is denied in `src/machines/` too.
-- **No live actor in `src/server/`.** There, a pattern refuses every name of `xstate` except `transition`, `initialTransition` and the type helpers the session actor needs, and refuses a namespace import, in the way [0029](0029-es-toolkit-for-general-utilities.md) refuses the random helpers. So the import rule itself keeps `createActor` out of the session actor.
+No machine runs on both sides, so no shared folder, alias or TypeScript config entry is added: `#server/*` and `#app/*` already reach these files, and the deny-lists of [0030](0030-import-rules-are-deny-lists.md) already keep each side out of the other. Each `machines/` folder gets its own Biome override, with a probe for each rule in `test/boundaries.test.ts`:
 
-Machine tests sit next to their machine as `*.test.ts` and run in the Node lane.
+| Folder | Denied, besides what its parent folder is denied |
+|---|---|
+| `src/server/machines/` | `#server/**`, `#rules/**`, the Worker-only packages, and every name of `xstate` except `setup` and types |
+| `src/app/machines/` | `#app/**`, `#rules/**` and the browser-only packages |
+
+- **An override repeats its parent's patterns.** In Biome a later override replaces the options of `noRestrictedImports` and does not add to them (probed on 2026-12-22 with Biome 2.6.11), so each `machines/` override carries the patterns of its parent folder as well, the random-helper ban of [0029](0029-es-toolkit-for-general-utilities.md) included. A machine file reaches another file of its folder with `./`.
+- **`xstate` runs anywhere,** so it joins neither package list of [0030](0030-import-rules-are-deny-lists.md).
+- **`@xstate/react` is browser-only.** It joins that list.
+- **No live actor in `src/server/`.** Outside `machines/`, a pattern refuses every name of `xstate` except `transition`, `initialTransition` and the type helpers the session actor needs, and refuses a namespace import, in the way [0029](0029-es-toolkit-for-general-utilities.md) refuses the random helpers. With the rule for `src/server/machines/` above, no file in `src/server/` can import `createActor`.
+
+Machine tests sit next to their machine as `*.test.ts`. Those of `src/server/machines/` run in the Node lane, and those of `src/app/machines/` in the app's test project, like every test in `src/app/`.
 
 ## The machines
 
@@ -103,6 +108,7 @@ The Worker's bundle size and start-up time with `xstate` were not measured.
 - **XState 6.** Its `schemas` option takes any Standard Schema library, so a machine event's payload could be the contract's Valibot schema itself; it checks transition targets at compile time and keeps timers across a restore. Turned down for now: it is a beta (6.0.0-beta.14 on 2026-12-21), its authors say breaking changes may still come, and the shipped build is about 50 kB gzipped against about 15 kB for 5.33.5 (the published files, not this project's build). Revisit when 6 is stable. Moving rewrites `types` as `schemas` and the machine action helpers as inline functions; the server stores no snapshot, so no stored data moves.
 - **A live actor in the session actor, with its persisted snapshot in SQL.** Turned down: a restored actor loses its pending delays, its timers would need a custom clock on the Agent scheduler, which owns the object's one alarm, and the snapshot would be a second copy of state whose format follows the library and the machine definition.
 - **One turn machine for both sides.** Turned down: see "The machines".
+- **One shared folder, `src/machines/`, for all six.** Turned down: no machine is used by both sides, so the folder would add an alias, two TypeScript config entries and a row in every deny-list for nothing shared. One way to write and test a machine does not need one place to keep them. A machine that both sides come to need moves to a shared folder then.
 - **Machines in `src/contract/`.** Turned down: [0030](0030-import-rules-are-deny-lists.md) no longer forbids the import, but the contract holds schemas and the types inferred from them ([0019](0019-toolchain-language-and-repo-layout.md), [0020](0020-one-schema-for-the-contract.md)). A machine is behaviour with timers, and belongs beside the contract, not in it.
 - **A five-label indicator machine.** Turned down: thinking and acting are facts the turn view machines and the board already hold, so the machine would keep a second copy of them in step. A selector reads them where they are.
 - **The turn engine as a machine.** Turned down: it is a pure function with a fixed order and its worked examples as tests ([0017](0017-turn-resolution-order.md)), and a statechart would add nothing to it.
@@ -111,7 +117,7 @@ The Worker's bundle size and start-up time with `xstate` were not measured.
 ## Consequences
 
 - Adding a state or a machine event to a lifecycle is one change in one file. The compiler refuses a name that is not declared, so a rename or a removal shows every place it touches. It does not report a machine event that no state handles or a state that nothing reaches (probed on 2026-12-22 with `xstate` 5.33.5 and `typescript` 7.1.2), so the machine's tests cover those.
-- Every row of the lifecycle table of [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md), every case of "When a message is missing" in [0023](0023-session-wire-messages-and-rejoin-history.md), a turn dropped or replaced in the queue, and a failed run lookup become a unit test in Node: pure `transition` for transitions, and a live actor on XState's simulated clock for delays.
+- Every row of the lifecycle table of [0008](0008-one-session-actor-per-run-on-the-agents-sdk.md), every case of "When a message is missing" in [0023](0023-session-wire-messages-and-rejoin-history.md), a turn dropped or replaced in the queue, and a failed run lookup become a unit test: pure `transition` for transitions, and a live actor on XState's simulated clock for delays.
 - The client bundle grows by about a fifth of today's size.
 - A wrong transition target is caught when the machine's module loads, not by the compiler, so every machine file needs at least one test that imports it.
 - XState's maintainers reserve the right to change some behaviour in a minor release. The version is pinned, and an upgrade is its own commit with the machine tests ([0019](0019-toolchain-language-and-repo-layout.md)).
@@ -120,7 +126,7 @@ The Worker's bundle size and start-up time with `xstate` were not measured.
 
 ## Acceptance
 
-This record stays `proposed` until the first machine lands. The pull request that adds that machine also adds the two packages, the folder, its lint rules and probes, and sets the status to `accepted`. Two things are still unproven until then:
+This record stays `proposed` until the first machine lands. The pull request that adds that machine also adds `xstate`, its side's `machines/` folder with its lint rules and probes, and `@xstate/react` if it is a browser machine, and sets the status to `accepted`. Two things are still unproven until then:
 
-- **Wire messages as machine events.** The wire message schemas are not in the code yet, so no machine has been compiled against their inferred types.
+- **Wire messages as machine events.** The wire message schemas are not in the code yet, so no machine has been compiled against the real ones. A throwaway probe on 2026-12-22 compiled a machine against two sample messages inferred from Valibot schemas: a parsed message was sent unchanged, and `tsc` refused a missing field and an unknown type.
 - **The Worker's side of the cost.** Bundle size and start-up time of the Worker with `xstate` are measured when the session actor is first built with a machine.
