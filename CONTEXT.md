@@ -80,6 +80,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 ## Model calls
 
 - **Proposal call**: the first model call of a turn. Returns the proposal as JSON.
+- **Compact state**: the part of the board a proposal or narration prompt carries, with creatures and items by identifier and name. Wall tiles, the reserved exit tile, sprites and the hazard identifier are left out (ADRs 0022, 0031).
 - **Narration call**: the second model call of a turn. Gets what was said, applied, rejected and rolled; streams the narrator's reply (ADR 0003).
 - **Canned line**: a hand-written line shown when narration is late or fails, for a shrug, in place of blocked text, or while the player waits.
 - **Server-picked canned line**: a canned line the server chooses for a shrug, a late or failed narration or blocked text; it is logged with the turn and reaches the replay. Waiting lines are picked by the browser and never logged (ADRs 0003, 0013).
