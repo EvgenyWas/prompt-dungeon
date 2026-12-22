@@ -22,6 +22,37 @@ describe("roomFromMap refuses a map that would build another room than the drawn
 		).toThrow("no creature c2");
 	});
 
+	test("a creature that is listed but not drawn", () => {
+		expect(() =>
+			roomFromMap(["#####", "#P..#", "##X##"], { creatures: { 2: {} } }),
+		).toThrow("exactly one 2");
+	});
+
+	test("a letter for an item that a creature holds", () => {
+		expect(() =>
+			roomFromMap(["#####", "#P1a#", "##X##"], {
+				creatures: { 1: {} },
+				items: [{ id: "i3", effect: "heal", at: "a", holder: "c1" }],
+			}),
+		).toThrow("unknown character");
+	});
+
+	test.each([
+		["another item", "a"],
+		["a creature", "1"],
+		["the player", "P"],
+	])("an item drawn with the character of %s", (_, at) => {
+		expect(() =>
+			roomFromMap(["#####", "#P1a#", "##X##"], {
+				creatures: { 1: {} },
+				items: [
+					{ id: "i3", effect: "heal", at: "a" },
+					{ id: "i4", effect: "heal", at },
+				],
+			}),
+		).toThrow("twice");
+	});
+
 	test.each([
 		["player", "#P.P#"],
 		["exit", "#PXX#"],
