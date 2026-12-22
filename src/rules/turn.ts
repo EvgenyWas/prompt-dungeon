@@ -101,7 +101,10 @@ export type EffectRecord = {
 export type CheckRecord = {
 	/** After a gated check is raised to the room's minimum. */
 	difficulty: Difficulty;
-	/** The narrator's bias, which is subtracted from the target; after the clamp to `MOOD_MIN..MOOD_MAX`. */
+	/**
+	 * The narrator's bias, which is subtracted from the target; after the clamp to
+	 * `MOOD_MIN..MOOD_MAX`.
+	 */
 	mood: number;
 	/** The model's difficulty before any raise; `null` for a server-added check. */
 	proposedDifficulty: Difficulty | null;
