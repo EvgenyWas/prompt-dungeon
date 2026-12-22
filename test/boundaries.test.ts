@@ -13,7 +13,13 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 const root = resolve(import.meta.dirname, "..");
 const biome = join(root, "node_modules", ".bin", "biome");
 
-type Probe = { file: string; specifier: string; allowed: boolean };
+type Probe = {
+	file: string;
+	specifier: string;
+	allowed: boolean;
+	name?: string;
+	statement?: string;
+};
 
 const probes: Probe[] = [
 	{ file: "src/contract/a.ts", specifier: "valibot", allowed: true },
@@ -37,7 +43,7 @@ const probes: Probe[] = [
 		specifier: "#rules/../server/index.ts",
 		allowed: false,
 	},
-	{ file: "src/rules/g.ts", specifier: "valibot", allowed: false },
+	{ file: "src/rules/g.ts", specifier: "valibot", allowed: true },
 	{ file: "src/rules/h.ts", specifier: "#server/index.ts", allowed: false },
 	{ file: "src/rules/i.ts", specifier: "agents", allowed: false },
 
@@ -78,6 +84,98 @@ const probes: Probe[] = [
 		allowed: false,
 	},
 
+	{ file: "src/contract/g.ts", specifier: "any-pure-library", allowed: true },
+	{ file: "src/contract/h.ts", specifier: "#config", allowed: false },
+	{ file: "src/contract/i.ts", specifier: "#rules/dice.ts", allowed: false },
+	{ file: "src/contract/j.ts", specifier: "node:crypto", allowed: false },
+	{ file: "src/contract/k.ts", specifier: "agents", allowed: false },
+
+	{ file: "src/rules/s.ts", specifier: "any-pure-library", allowed: true },
+	{ file: "src/rules/t.ts", specifier: "node:crypto", allowed: false },
+	{ file: "src/rules/u.ts", specifier: "cloudflare:workers", allowed: false },
+	{ file: "src/rules/v.ts", specifier: "react", allowed: false },
+	{ file: "src/rules/w.ts", specifier: "agents/client", allowed: false },
+	{ file: "src/rules/x.ts", specifier: "#app/App.tsx", allowed: false },
+
+	{ file: "src/app/o.tsx", specifier: "any-pure-library", allowed: true },
+	{ file: "src/app/p.tsx", specifier: "#rules/place.ts", allowed: true },
+	{ file: "src/app/q.tsx", specifier: "node:fs", allowed: false },
+	{ file: "src/app/r.tsx", specifier: "cloudflare:workers", allowed: false },
+
+	{ file: "src/server/s.ts", specifier: "any-pure-library", allowed: true },
+	{ file: "src/server/t.ts", specifier: "react", allowed: false },
+	{ file: "src/server/u.ts", specifier: "react-dom", allowed: false },
+
+	{ file: "src/contract/e.ts", specifier: "es-toolkit", allowed: true },
+	{ file: "src/rules/j.ts", specifier: "es-toolkit", allowed: true },
+	{ file: "src/rules/k.ts", specifier: "es-toolkit/array", allowed: true },
+	{ file: "src/app/l.tsx", specifier: "es-toolkit", allowed: true },
+	{ file: "src/server/q.ts", specifier: "es-toolkit/object", allowed: true },
+	{ file: "src/rules/l.ts", specifier: "es-toolkit/compat", allowed: true },
+
+	{
+		file: "src/contract/f.ts",
+		specifier: "es-toolkit",
+		name: "shuffle",
+		allowed: false,
+	},
+	{
+		file: "src/rules/m.ts",
+		specifier: "es-toolkit",
+		name: "random",
+		allowed: false,
+	},
+	{
+		file: "src/rules/n.ts",
+		specifier: "es-toolkit",
+		name: "randomInt",
+		allowed: false,
+	},
+	{
+		file: "src/rules/o.ts",
+		specifier: "es-toolkit/array",
+		name: "sample",
+		allowed: false,
+	},
+	{
+		file: "src/rules/p.ts",
+		specifier: "es-toolkit/compat",
+		name: "sampleSize",
+		allowed: false,
+	},
+	{
+		file: "src/app/m.tsx",
+		specifier: "es-toolkit",
+		name: "shuffle",
+		allowed: false,
+	},
+	{
+		file: "src/server/r.ts",
+		specifier: "es-toolkit/math",
+		name: "random",
+		allowed: false,
+	},
+	{
+		file: "src/rules/q.ts",
+		specifier: "es-toolkit",
+		name: "partition",
+		allowed: true,
+	},
+
+	{
+		file: "src/rules/r.ts",
+		specifier: "es-toolkit",
+		statement: 'import * as toolkit from "es-toolkit";\nexport { toolkit };\n',
+		allowed: false,
+	},
+	{
+		file: "src/app/n.tsx",
+		specifier: "es-toolkit/compat",
+		statement:
+			'import toolkit from "es-toolkit/compat";\nexport { toolkit };\n',
+		allowed: false,
+	},
+
 	{ file: "src/rules/z.test.ts", specifier: "#server/index.ts", allowed: true },
 ];
 
@@ -88,11 +186,12 @@ beforeAll(() => {
 	dir = mkdtempSync(join(tmpdir(), "boundaries-"));
 	copyFileSync(join(root, "biome.json"), join(dir, "biome.json"));
 	copyFileSync(join(root, "package.json"), join(dir, "package.json"));
-	for (const { file, specifier } of probes) {
+	for (const { file, specifier, name = "a", statement } of probes) {
 		mkdirSync(dirname(join(dir, file)), { recursive: true });
 		writeFileSync(
 			join(dir, file),
-			`import { a } from "${specifier}";\nexport { a };\n`,
+			statement ??
+				`import { ${name} } from "${specifier}";\nexport { ${name} };\n`,
 		);
 	}
 	const run = spawnSync(
