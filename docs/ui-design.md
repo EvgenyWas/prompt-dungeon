@@ -54,7 +54,7 @@ The mood is **dark but deadpan**: a dungeon that takes itself seriously, so the 
 
 One thing is kept from Comic: the player's locked sentence shows above their character.
 
-**Renderer.** The same turn was built in Canvas 2D, Konva and PixiJS. The owner chose **PixiJS**, for torchlight and particles. The measurements and the trade-off are in [ADR 0033](../../adr/0033-the-board-is-drawn-with-pixijs.md), the art in [ADR 0034](../../adr/0034-art-is-ninja-adventure-with-a-few-drawn-sprites.md).
+**Renderer.** The same turn was built in Canvas 2D, Konva and PixiJS. The owner chose **PixiJS**, for torchlight and particles. The measurements and the trade-off are in [ADR 0033](adr/0033-the-board-is-drawn-with-pixijs.md), the art in [ADR 0034](adr/0034-art-is-ninja-adventure-with-a-few-drawn-sprites.md).
 
 ## Decided by the owner
 
@@ -216,7 +216,7 @@ Two small cues reuse these parts: a short red burst when something loses health,
 
 - Lengths are named values in `src/config.ts`.
 - A move of zero tiles makes no step. The roll sits between the setup actions and the branch that was taken.
-- The playback machine holds the computed steps and the current index. ADR 0028 names only the applied actions as its context; [ADR 0033](../../adr/0033-the-board-is-drawn-with-pixijs.md) records the change, made because server effects are steps too. The step type is declared beside the machine, since `src/app/machines/` may not import from the rest of the app; the code that receives the state computes the steps and sends them in the machine event.
+- The playback machine holds the computed steps and the current index. ADR 0028 names only the applied actions as its context; [ADR 0033](adr/0033-the-board-is-drawn-with-pixijs.md) records the change, made because server effects are steps too. The step type is declared beside the machine, since `src/app/machines/` may not import from the rest of the app; the code that receives the state computes the steps and sends them in the machine event.
 - A hazard effect plays when its path reaches that tile (`pathIndex`), not after the walk.
 - During playback the status bar, inventory and tags show the values of the current step, so they never run ahead of the board.
 - After the last step the screen shows the synced state exactly, whatever the steps added up to.
