@@ -189,7 +189,7 @@ Desktop layout:
 
 The scrubber bar appears under this layout in replays and on the end screen.
 
-- **Creature state is drawn.** Each creature shows its disposition (hostile, neutral or friendly) and its remaining health next to its name tag. The player never has to infer either from the narration.
+- **Creature state is drawn.** Each creature shows its disposition (hostile, neutral or friendly) and its remaining health next to its name tag. The player never has to infer either from the narration. A defeated creature shows "defeated" in place of both. On a phone, where tags do not fit, the board shows a number and the disposition for each creature, and a list below it gives the name, role tag, disposition and health.
 - **Sound.** The first version is silent: no sound effects, music or speech. Nothing from the speakers can feed back into the open microphone.
 - **Devices.** The landing demo, replays and the spectator view must work on a phone. Playing on a phone is the last optional stage. The full inspector is desktop-only; on a phone it is a one-line strip that opens a simple sheet.
 - **Art.** An existing public-domain (CC0) dungeon tileset and sprite set, with a custom palette, frame and pixel font on top. The model never invents art: it picks sprites by identifier from the tileset's catalogue.
