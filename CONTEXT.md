@@ -58,6 +58,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Room-local identifier**: a creature's `c<n>`, assigned by the server at placement and valid only in its room. Items use run-wide `i<n>` (ADR 0004).
 - **Reason code**: the code of a rejection reason, recorded with every rejected verdict, such as `no_source` or `branch_not_taken`; an applied action has none. The list and the order in which rules are tested are in ADR 0017.
 - **Turn record**: the record of one turn: every action of the original proposal with its verdict and reason code, the applied actions with their resolved paths, and the server effects in the order they happened. `TurnRecord` is its wire form (ADRs 0017, 0023).
+- **Turn outcome**: what resolving a turn ended in: `resolved`, `exit_opened`, `won`, `lost`, or `empty` for an empty proposal; a shrug is decided before resolution (ADRs 0017, 0023).
 - **Server effect**: a change the server makes on its own during a turn: a hazard entry, the failure cost, an attack, a defeat, a room transition (with the key's removal), a win or a loss. Recorded in the order it happened.
 - **Rule number**: a named value in the config module, such as `PLAYER_MAX_HP`. Starting values are in ADR 0018.
 - **Shared contract module**: the one code module that defines the proposal, the room manifest and the wire messages as schemas, imported by the Worker, the session actor and the browser app (ADRs 0019, 0020).

@@ -22,3 +22,6 @@ export const tileRow = (tiles: (typeof TILE)[keyof typeof TILE][]) =>
 export const ITEM_EFFECTS = ["heal", "harm", "key", "trinket"] as const;
 /** One of `ITEM_EFFECTS`. */
 export type ItemEffect = (typeof ITEM_EFFECTS)[number];
+
+/** The names an `effect` action may use. An effect is only shown; it changes no state. */
+export const VISUAL_EFFECTS = ["spark", "smoke", "flash", "shake"] as const;
