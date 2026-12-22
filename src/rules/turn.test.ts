@@ -1000,6 +1000,29 @@ describe("rules applied wherever an action is validated", () => {
 			]);
 		});
 
+		test.each(["dungeon_master", "player", "i6"])(
+			"the failure branch takes no gold from the player to %s, which is not a creature",
+			(to) => {
+				const result = resolve(
+					room,
+					{
+						check: {
+							difficulty: "hard",
+							mood: 0,
+							on_success: [befriend],
+							on_failure: [
+								{ type: "change_gold", from: "player", to, amount: 1 },
+							],
+						},
+					},
+					rolling(1),
+				);
+
+				expect(reasons(result)).toEqual(["branch_not_taken", "not_on_failure"]);
+				expect(result.state).toEqual(room);
+			},
+		);
+
 		test("a harm item counts toward the damage cap", () => {
 			const result = resolve(
 				room,

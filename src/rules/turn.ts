@@ -212,7 +212,9 @@ const allowedOnFailure = (state: RoomState, action: Action) => {
 		case "effect":
 			return true;
 		case "change_gold":
-			return action.from === "player";
+			return (
+				action.from === "player" && findCreature(state, action.to) !== undefined
+			);
 		case "set_disposition": {
 			const creature = findCreature(state, action.entity);
 			return (
