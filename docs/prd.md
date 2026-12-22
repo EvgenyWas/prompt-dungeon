@@ -172,20 +172,24 @@ The turn and model-call clocks end the run between turns: the turn that reaches 
 Desktop layout:
 
 ```
-+--------------------------------------------+------------------+
-| HP [#####---]   GOLD 12        Room 2 of 5 |  UNDER THE HOOD  |
-+--------------------------------------------+  turn 7          |
-|                                            |  heard     0.3 s |
-|              tile grid (12 x 8)            |  proposal  0.9 s |
-|          player, creatures, items          |  applied 3, no 1 |
-|                                            |  roll  14 vs 12  |
-+--------------------------------------------+  first move 1.3 s|
-| [sword] [croissant] [ ] [ ] [ ] [ ]        |  narrate   0.6 s |
-+--------------------------------------------+------------------+
-| DM: "A croissant. For a goblin. Bold."                        |
-| (mic: hearing you)  bribe the goblin with the stale croi_     |
-+---------------------------------------------------------------+
++--------------------------------------------+------------------------+
+|                                            | HP [#####---]  GOLD 12 |
+|                                            | [sword] [croissant] [ ]|
+|                                            | [ ] [ ] [ ]            |
+|                                            | Room 2 of 5     no key |
+|                                            +------------------------+
+|              tile grid (12 x 8)            | > bribe the goblin...  |
+|          player, creatures, items          | roll  14 vs 6          |
+|                                            | DM: "A croissant. For  |
+|                                            |  a goblin. Bold."      |
+|                                            | 4 applied, 0 no  1.3 s |
+|                                            +------------------------+
+|                                            | and open the do_       |
+|                                            | (mic: hearing you)     |
++--------------------------------------------+------------------------+
 ```
+
+The board takes the height of the window. The column beside it holds the status, the turns so far and the player's line. Each turn reads in order: the sentence, the roll and any rejection, the narration, and a line that opens the inspector for that turn.
 
 The scrubber bar appears under this layout in replays and on the end screen.
 
@@ -220,7 +224,7 @@ The first step is estimated at about 2.5 s median before tuning, if the proposal
 
 ### 5.9 The inspector
 
-A toggleable drawer that shows the contract at work. It is never cut from scope.
+The details of a turn, opened and closed from that turn's line, that show the contract at work. On a desktop, once a turn's result shows, the roll and any rejection are in view without opening it. It is never cut from scope.
 
 For each turn it shows: a timeline from the end of speech to the first move (transcript final, proposal returned, applied), whether an early start was used or discarded, the raw proposal, each action marked applied or rejected with the reason, the roll against its target, how many state fields changed, the time to the first word of narration, the model names, and every failure and retry.
 
