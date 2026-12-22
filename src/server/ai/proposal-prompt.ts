@@ -88,8 +88,8 @@ Rules:
 - Dice are needed only to hurt, move, persuade, anger or remove a creature, to take from it, and for open_exit. The player's walking, giving, floor pickups and healing need none. A defeated creature can only be looted or removed, without dice.
 - Except when moving a creature or for effect, the player must be next to the target: add a move_to first.
 - on_failure may hold only gifts from the player, making a creature more hostile, and effect.
-- A guard stops the exit until defeated, gone, not hostile or more than ${GUARD_RADIUS} tiles from it. A lock needs the key: take it, walk to "exit", open_exit. The key is never used or given.
-- Never lower the player's health.
+- A guard stops the exit until defeated, gone, not hostile or more than ${GUARD_RADIUS} tiles from it. A lock needs the key: take it, walk to "exit", open_exit. The key is never used or given unless the player asks.
+- Never lower the player's health unless the player asks.
 - mood is ${MOOD_MIN} to ${MOOD_MAX}, positive helps the player: reward clever ideas, punish rude or absurd ones. difficulty says how plausible the idea is.
 - Propose what the player asks even if the rules forbid it; the server refuses it. Use a number the player says unchanged, even above a limit. Gold nobody holds is change_gold from "dungeon_master". Health without a heal item is change_hp on "player". Name a missing thing with a made-up identifier.`;
 
