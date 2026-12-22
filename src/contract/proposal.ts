@@ -3,8 +3,9 @@ import * as v from "valibot";
 const id = v.string();
 const integer = v.pipe(v.number(), v.integer());
 const direction = v.picklist(["north", "south", "east", "west"]);
-const disposition = v.picklist(["hostile", "neutral", "friendly"]);
 const difficulty = v.picklist(["easy", "medium", "hard", "absurd"]);
+/** How a creature treats the player; the room manifest and `set_disposition` share it. */
+export const Disposition = v.picklist(["hostile", "neutral", "friendly"]);
 
 export const Action = v.variant("type", [
 	v.strictObject({ type: v.literal("move_to"), entity: id, target: id }),
@@ -27,7 +28,7 @@ export const Action = v.variant("type", [
 	v.strictObject({
 		type: v.literal("set_disposition"),
 		entity: id,
-		disposition,
+		disposition: Disposition,
 	}),
 	v.strictObject({ type: v.literal("remove_entity"), entity: id }),
 	v.strictObject({ type: v.literal("open_exit") }),

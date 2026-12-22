@@ -79,8 +79,7 @@ export const findPath = (
 
 	const cameFrom = new Map<string, Position | null>([[tileKey(start), null]]);
 	const queue: Position[] = [start];
-	for (let head = 0; head < queue.length; head += 1) {
-		const current = queue[head] as Position;
+	for (const current of queue) {
 		for (const delta of SEARCH_ORDER) {
 			const next = add(current, delta);
 			if (cameFrom.has(tileKey(next)) || isBlocked(state, next, mover)) {
@@ -153,9 +152,9 @@ const reachableByPlayer = (state: RoomState) => {
 	const start = state.player.position;
 	const seen = new Set([tileKey(start)]);
 	const queue: Position[] = [start];
-	for (let head = 0; head < queue.length; head += 1) {
+	for (const current of queue) {
 		for (const delta of SEARCH_ORDER) {
-			const next = add(queue[head] as Position, delta);
+			const next = add(current, delta);
 			if (seen.has(tileKey(next)) || isBlocked(state, next, PLAYER_ID)) {
 				continue;
 			}

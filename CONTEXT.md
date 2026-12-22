@@ -26,6 +26,9 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Room seed**: the seed of one room, derived from the run seed by the room's depth. With the room manifest it fixes the layout, the placement and the identifiers (ADR 0021).
 - **Dice stream**: the sequence of random values every d20 of a run is drawn from, derived from the run seed (ADR 0021).
 - **Draw counter**: the index of the next unused value of the dice stream; the only stored dice state (ADR 0021).
+- **Turn stage**: where a turn stands before its release: queued, resolving, narrating or checking (ADR 0023). The session actor's turn stage machine adds its ends: released, blocked, empty, replaced and dropped (ADR 0028).
+- **Machine event**: an input sent to a state machine, such as `run.player_connected`; not an entry of the **event log** (ADR 0028).
+- **Machine action**: a named side effect a machine's transition asks for, such as `finishRun`, done by the code that runs the machine. "Action" alone always means the proposal's **Action** (ADR 0028).
 - **Instant feedback**: the transcript locking and the character showing intent the moment the end of a sentence is confirmed, before any model call returns (ADR 0007).
 - **Two-step feedback**: instant feedback in two steps, turned on only if stage 1 measures a slow confirmed end of turn: Flux's early event shows the transcript and intent as tentative, and `EndOfTurn` locks them (ADR 0007).
 - **Tentative intent**: the withdrawable instant feedback shown on Flux's early "probably finished" event, only when **two-step feedback** is on (ADR 0007).

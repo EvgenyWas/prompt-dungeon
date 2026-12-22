@@ -248,15 +248,15 @@ function playCarefulRun(start: DiceStream) {
 		}
 	};
 
-	for (let depth = 1; depth <= config.ROOMS_PER_RUN; depth += 1) {
+	const minimums = Object.values(config.MIN_DIFFICULTY_BY_ROOM).slice(
+		0,
+		config.ROOMS_PER_RUN,
+	);
+	for (const [index, minimum] of minimums.entries()) {
+		const depth = index + 1;
 		const isGuard = depth === config.ROOMS_PER_RUN || coin();
 		if (coin() && !lose(config.HAZARD_DAMAGE)) return false;
-		const target =
-			config.TARGET[
-				config.MIN_DIFFICULTY_BY_ROOM[
-					depth as keyof typeof config.MIN_DIFFICULTY_BY_ROOM
-				]
-			];
+		const target = config.TARGET[minimum];
 		if (
 			isGuard &&
 			!rollUntilSuccess(

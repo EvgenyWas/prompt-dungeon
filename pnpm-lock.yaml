@@ -23,6 +23,9 @@ importers:
       valibot:
         specifier: 1.6.0
         version: 1.6.0(typescript@7.1.2)
+      xstate:
+        specifier: 5.33.5
+        version: 5.33.5
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.11
@@ -1528,6 +1531,9 @@ packages:
       utf-8-validate:
         optional: true
 
+  xstate@5.33.5:
+    resolution: {integrity: sha512-i6lL5nZqAUo98TfvOsRETUJS9tlXfcmDuNuyZyNCIR8jIdVorqoMcce5pGyWwA6g2aagtWobCrMsNbd93xgjhg==}
+
   youch-core@0.3.3:
     resolution: {integrity: sha512-ho7XuGjLaJ2hWHoK8yFnsUGy2Y5uDpqSTq1FkHLK4/oqKtyUU1AFbOOxY4IpC9f0fTLjwYbslUz0Po5BpD1wrA==}
 
@@ -2661,6 +2667,8 @@ snapshots:
       - vitest
 
   ws@8.23.1: {}
+
+  xstate@5.33.5: {}
 
   youch-core@0.3.3:
     dependencies:

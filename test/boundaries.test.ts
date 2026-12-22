@@ -16,8 +16,11 @@ const biome = join(root, "node_modules", ".bin", "biome");
 type Probe = {
 	file: string;
 	specifier: string;
+	/** Whether the lint rule should let the import through. */
 	allowed: boolean;
+	/** The imported binding; defaults to `a`. */
 	name?: string;
+	/** Source written to the file in place of the generated named import. */
 	statement?: string;
 };
 
@@ -177,6 +180,185 @@ const probes: Probe[] = [
 	},
 
 	{ file: "src/rules/z.test.ts", specifier: "#server/index.ts", allowed: true },
+
+	{
+		file: "src/app/xstate.ts",
+		specifier: "xstate",
+		name: "createActor",
+		allowed: true,
+	},
+	{
+		file: "src/rules/xstate.ts",
+		specifier: "xstate",
+		name: "setup",
+		allowed: true,
+	},
+
+	{
+		file: "src/server/live/a.ts",
+		specifier: "xstate",
+		name: "transition",
+		allowed: true,
+	},
+	{
+		file: "src/server/live/b.ts",
+		specifier: "xstate",
+		name: "initialTransition",
+		allowed: true,
+	},
+	{
+		file: "src/server/live/c.ts",
+		specifier: "xstate",
+		statement:
+			'import type {\n\tEventFromLogic,\n\tExecutableActionsFrom,\n\tSnapshotFrom,\n\tStateValueFrom,\n} from "xstate";\nexport type { EventFromLogic, ExecutableActionsFrom, SnapshotFrom, StateValueFrom };\n',
+		allowed: true,
+	},
+	{
+		file: "src/server/live/d.ts",
+		specifier: "xstate",
+		name: "createActor",
+		allowed: false,
+	},
+	{
+		file: "src/server/live/e.ts",
+		specifier: "xstate",
+		name: "Actor",
+		allowed: false,
+	},
+	{
+		file: "src/server/live/f.ts",
+		specifier: "xstate",
+		name: "setup",
+		allowed: false,
+	},
+	{
+		file: "src/server/live/g.ts",
+		specifier: "xstate",
+		statement: 'import * as xstate from "xstate";\nexport { xstate };\n',
+		allowed: false,
+	},
+	{
+		file: "src/server/live/h.ts",
+		specifier: "xstate",
+		statement: 'import xstate from "xstate";\nexport { xstate };\n',
+		allowed: false,
+	},
+	{
+		file: "src/server/live/i.ts",
+		specifier: "xstate",
+		statement: 'export * from "xstate";\n',
+		allowed: false,
+	},
+	{
+		file: "src/server/live/j.ts",
+		specifier: "xstate",
+		statement: 'export const xstate = await import("xstate");\n',
+		allowed: false,
+	},
+	{
+		file: "src/server/live/k.ts",
+		specifier: "xstate/actors",
+		name: "createEmptyActor",
+		allowed: false,
+	},
+
+	{
+		file: "src/server/machines/a.ts",
+		specifier: "xstate",
+		name: "setup",
+		allowed: true,
+	},
+	{
+		file: "src/server/machines/b.ts",
+		specifier: "xstate",
+		statement:
+			'import type { SnapshotFrom } from "xstate";\nexport type { SnapshotFrom };\n',
+		allowed: true,
+	},
+	{
+		file: "src/server/machines/c.ts",
+		specifier: "#contract/x.ts",
+		allowed: true,
+	},
+	{ file: "src/server/machines/d.ts", specifier: "#config", allowed: true },
+	{
+		file: "src/server/machines/e.ts",
+		specifier: "./sibling.ts",
+		allowed: true,
+	},
+	{
+		file: "src/server/machines/f.ts",
+		specifier: "any-pure-library",
+		allowed: true,
+	},
+	{
+		file: "src/server/machines/g.ts",
+		specifier: "xstate",
+		name: "createActor",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/h.ts",
+		specifier: "xstate",
+		name: "transition",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/i.ts",
+		specifier: "xstate",
+		statement: 'import * as xstate from "xstate";\nexport { xstate };\n',
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/j.ts",
+		specifier: "xstate/actions",
+		name: "spawnChild",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/k.ts",
+		specifier: "#server/index.ts",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/l.ts",
+		specifier: "#rules/dice.ts",
+		allowed: false,
+	},
+	{ file: "src/server/machines/m.ts", specifier: "agents", allowed: false },
+	{
+		file: "src/server/machines/n.ts",
+		specifier: "cloudflare:workers",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/o.ts",
+		specifier: "node:crypto",
+		allowed: false,
+	},
+	{ file: "src/server/machines/p.ts", specifier: "react", allowed: false },
+	{
+		file: "src/server/machines/q.ts",
+		specifier: "#app/App.tsx",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/r.ts",
+		specifier: "../index.ts",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/s.ts",
+		specifier: "es-toolkit",
+		name: "shuffle",
+		allowed: false,
+	},
+	{
+		file: "src/server/machines/t.ts",
+		specifier: "es-toolkit",
+		statement: 'import * as toolkit from "es-toolkit";\nexport { toolkit };\n',
+		allowed: false,
+	},
 ];
 
 let dir: string;
