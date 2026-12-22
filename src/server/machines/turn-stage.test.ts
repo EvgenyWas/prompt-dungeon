@@ -5,6 +5,7 @@ import {
 	type StateValueFrom,
 	transition,
 } from "xstate";
+import { getShortestPaths } from "xstate/graph";
 
 import { TurnStage } from "#contract/lifecycle.ts";
 import { turnStageMachine } from "./turn-stage.ts";
@@ -46,6 +47,11 @@ const transitions: [State, MachineEvent, State][] = [
 	["checking", blocked, "blocked"],
 ];
 
+/** The states XState can get to from the initial one with these events. */
+const reached = getShortestPaths(turnStageMachine, { events }).map(
+	({ state }) => state,
+);
+
 const send = (from: State, event: MachineEvent) => {
 	const snapshot = turnStageMachine.resolveState({ value: from, context: {} });
 	const [next, actions] = transition(turnStageMachine, snapshot, event);
@@ -72,9 +78,21 @@ describe("transitions", () => {
 	});
 });
 
+test("can reach every state it declares", () => {
+	expect(new Set(reached.map(({ value }) => value))).toEqual(
+		new Set(Object.keys(turnStageMachine.states)),
+	);
+});
+
+test("is done in each of its ends and nowhere else", () => {
+	const done = reached.filter(({ status }) => status === "done");
+	expect(new Set(done.map(({ value }) => value))).toEqual(
+		new Set(["released", "blocked", "empty", "replaced", "dropped"]),
+	);
+});
+
 describe("refused machine events", () => {
-	const states = Object.keys(turnStageMachine.states) as State[];
-	const refusals = states.flatMap((from) =>
+	const refusals = reached.flatMap(({ value: from }) =>
 		events
 			.filter(
 				(event) =>

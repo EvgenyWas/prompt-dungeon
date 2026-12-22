@@ -5,6 +5,7 @@ import {
 	type StateValueFrom,
 	transition,
 } from "xstate";
+import { getShortestPaths } from "xstate/graph";
 
 import { RunStatus } from "#contract/lifecycle.ts";
 import { runMachine } from "./run.ts";
@@ -30,7 +31,8 @@ const endsRun = {
 	revoked: { created: true, active: true },
 	deleted: { created: true, active: true },
 } satisfies Record<Cause, { created: boolean; active: boolean }>;
-const causes = Object.keys(endsRun) as Cause[];
+const isCause = (key: string): key is Cause => key in endsRun;
+const causes = Object.keys(endsRun).filter(isCause);
 
 /** The causes that end a run in this state and ask for `finishRun`; a deletion asks for none. */
 const finishing = (from: "created" | "active") =>
@@ -45,6 +47,11 @@ const ended = (cause: Cause): MachineEvent => ({
 	cause,
 });
 const events = [playerConnected, archiveWritten, ...causes.map(ended)];
+
+/** The states XState can get to from the initial one with these events. */
+const reached = getShortestPaths(runMachine, { events }).map(
+	({ state }) => state,
+);
 
 const send = (from: State, event: MachineEvent) => {
 	const snapshot = runMachine.resolveState({ value: from, context: {} });
@@ -148,6 +155,17 @@ describe("archived", () => {
 	test.each(events)("refuses %o", (event) => {
 		expect(send("archived", event)).toEqual(refused("archived"));
 	});
+});
+
+test("can reach every state it declares", () => {
+	expect(new Set(reached.map(({ value }) => value))).toEqual(
+		new Set(Object.keys(runMachine.states)),
+	);
+});
+
+test("is done once archived and not before", () => {
+	const done = reached.filter(({ status }) => status === "done");
+	expect(done.map(({ value }) => value)).toEqual(["archived"]);
 });
 
 test.each(RunStatus.options)("has a state named %s, a runStatus", (status) => {

@@ -1,13 +1,9 @@
 import { describe, expect, test } from "vitest";
 import type { AnyStateMachine, AnyStateNode } from "xstate";
+import { getStateNodes } from "xstate/graph";
 
 import { runMachine } from "./run.ts";
 import { turnStageMachine } from "./turn-stage.ts";
-
-const withDescendants = (node: AnyStateNode): AnyStateNode[] => [
-	node,
-	...Object.values(node.states).flatMap(withDescendants),
-];
 
 const actionsOf = (node: AnyStateNode) => [
 	...(node.initial?.actions ?? []),
@@ -21,7 +17,7 @@ const actionsOf = (node: AnyStateNode) => [
 describe.each<AnyStateMachine>([runMachine, turnStageMachine])(
 	"the $id machine",
 	(machine) => {
-		const nodes = withDescendants(machine.root);
+		const nodes = [machine.root, ...getStateNodes(machine)];
 
 		test("declares no after and no invoke", () => {
 			expect(nodes.flatMap((node) => node.after)).toEqual([]);
@@ -34,7 +30,7 @@ describe.each<AnyStateMachine>([runMachine, turnStageMachine])(
 				.flatMap(actionsOf)
 				.filter((action) => typeof action === "function");
 			const builtIn = Object.values(machine.implementations.actions).filter(
-				(action) => "resolve" in (action as object),
+				(action) => typeof action === "function" && "resolve" in action,
 			);
 			expect(inline).toEqual([]);
 			expect(builtIn).toEqual([]);
