@@ -39,7 +39,7 @@ export type HeldItem = { id: string; effect: ItemEffect };
 export type RoomState = {
 	/** Which room of the run this is, from 1. */
 	depth: number;
-	/** `GRID_HEIGHT` rows from the north, indexed `tiles[y][x]`. */
+	/** Rows from the north, indexed `tiles[y][x]`; `GRID_HEIGHT` of them, fewer in test rooms. */
 	tiles: TileRow[];
 	exit: {
 		/** The exit's wall tile. */
