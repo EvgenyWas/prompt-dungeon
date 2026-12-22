@@ -9,6 +9,7 @@ import {
 	samePosition,
 } from "#rules/room.ts";
 
+/** A `step` direction; `north` is towards smaller `y` (ADR 0006). */
 export type Direction = Extract<Action, { type: "step" }>["direction"];
 
 const DELTA: Record<Direction, Position> = {
@@ -126,8 +127,9 @@ export const stepPath = (
 
 /**
  * Where a mover following `path` actually stops: the path up to the hazard tile where its
- * health reaches 0, or the whole path. `hazardEntries` are indices into the walked path.
- * `mover` must be the player or a creature in the room.
+ * health reaches 0, or the whole path. `hazardEntries` are indices into the walked path, and
+ * `health` is what the mover has left. `mover` must be the player or a creature in the room.
+ * The state is not changed.
  */
 export const walk = (state: RoomState, mover: string, path: Position[]) => {
 	let health =

@@ -1,4 +1,10 @@
+/**
+ * What an item does (ADR 0004): using `heal` restores the player and using `harm` damages a
+ * creature. Holding the `key` clears a lock; it cannot be used, given or destroyed. A `trinket`
+ * cannot be used.
+ */
 export const ITEM_EFFECTS = ["heal", "harm", "key", "trinket"] as const;
+/** One of `ITEM_EFFECTS`. */
 export type ItemEffect = (typeof ITEM_EFFECTS)[number];
 
 export const VISUAL_EFFECTS = ["spark", "smoke", "flash", "shake"] as const;
