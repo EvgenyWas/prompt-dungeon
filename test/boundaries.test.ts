@@ -16,8 +16,11 @@ const biome = join(root, "node_modules", ".bin", "biome");
 type Probe = {
 	file: string;
 	specifier: string;
+	/** Whether the lint rule should let the import through. */
 	allowed: boolean;
+	/** The imported binding; defaults to `a`. */
 	name?: string;
+	/** Source written to the file in place of the generated named import. */
 	statement?: string;
 };
 
