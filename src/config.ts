@@ -1,6 +1,6 @@
 // Rule numbers of ADR 0018, which records their starting values and why. Durations are
-// milliseconds, unless the name says otherwise, and money is US dollars. "Estimate" marks a value not measured yet; "Fixed by
-// PRD" marks one that only a PRD amendment changes.
+// milliseconds, unless the name says otherwise, and money is US dollars. "Estimate" marks a
+// value not measured yet; "Fixed by PRD" marks one that only a PRD amendment changes.
 
 /** Rooms in a run. The last one is the final room, where opening the exit wins (PRD 5.4). */
 export const ROOMS_PER_RUN = 5;
