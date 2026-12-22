@@ -107,7 +107,7 @@ Domain vocabulary for prompt-dungeon. Code, tests, docs and commit messages use 
 - **Released text**: a turn's text after its content check, with blocked text replaced. The only form of turn text a spectator, a replay or the archive receives. A blocked turn is never sent live to spectators; once the owner releases the run, a spectator's history holds it in this redacted form, as the replay does (ADR 0023).
 - **Demo**: the one pinned run the owner marked to be shown on the landing page. Unpinning, holding or deleting it leaves no demo until the owner marks another; a release does not bring it back (ADR 0011).
 - **End screen**: what the player and spectators see once a run has ended and the turn still playing has finished: without waiting for the archive, the outcome and statistics of `game.run_ended` and the released history, served by the session actor until its archive exists; then the browser loads the replay into the same screen, which gains the scrubber and the replay link (ADRs 0008, 0010).
-- **Inspector**: the drawer that shows the contract at work for each turn: timings, raw proposal, verdicts, roll and failures.
+- **Inspector**: the details of one turn that show the contract at work, opened from that turn's line: timings, raw proposal, verdicts, roll and failures.
 - **Scrubber**: the view-only slider that steps the board back through earlier turns.
 - **Curse**: a cosmetic visual effect from a fixed catalogue. An optional stage.
 

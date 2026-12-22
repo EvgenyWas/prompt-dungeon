@@ -8,6 +8,7 @@ prompt-dungeon (The Unreliable Dungeon Master) is a voice-driven pixel-art micro
 
 - `docs/prd.md` says what the product must do. Read the section a task touches before starting it.
 - `docs/adr/` holds one record per settled technical decision, with the options turned down. Read every ADR that covers the area before changing it.
+- `docs/ui-design.md` says how the game screen looks and behaves. Read it before changing anything the player sees.
 - `docs/stage-1-research.md` holds the bake-off plan, open measurements and the platform facts the design relies on.
 - `CONTEXT.md` is the domain vocabulary.
 
