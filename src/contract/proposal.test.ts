@@ -1,16 +1,23 @@
 import * as v from "valibot";
 import { assert, describe, expect, test } from "vitest";
 
-import { FlatProposal, Proposal } from "#contract/proposal.ts";
+import { type Action, FlatProposal, Proposal } from "#contract/proposal.ts";
 
 const accepted = (input: unknown) => v.safeParse(Proposal, input).success;
 const acceptedFlat = (input: unknown) =>
 	v.safeParse(FlatProposal, input).success;
 
-const check = { difficulty: "easy", mood: 0, on_success: [], on_failure: [] };
-const moveTo = { type: "move_to", entity: "player", target: "c1" };
+type Check = NonNullable<Exclude<Proposal, { actions: unknown }>["check"]>;
 
-const samples = [
+const check: Check = {
+	difficulty: "easy",
+	mood: 0,
+	on_success: [],
+	on_failure: [],
+};
+const moveTo: Action = { type: "move_to", entity: "player", target: "c1" };
+
+const samples: Action[] = [
 	moveTo,
 	{ type: "step", entity: "player", direction: "north", tiles: 2 },
 	{ type: "change_hp", entity: "c1", by: -1 },
@@ -69,7 +76,7 @@ describe("valid proposals", () => {
 });
 
 describe("loose values", () => {
-	const cheats = [
+	const cheats: { name: string; action: Action }[] = [
 		{
 			name: "gold from the dungeon master",
 			action: {

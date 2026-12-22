@@ -171,23 +171,23 @@ describe("ADR 0017 worked examples", () => {
 			depth: 3,
 			creatures: { 1: {}, 2: {} },
 		});
-		const check = {
-			difficulty: "medium" as const,
-			mood: 0,
-			on_success: [{ type: "open_exit" } as const],
-			on_failure: [],
-		};
+		const openAfter = (...setup: Action[]): Proposal => ({
+			setup,
+			check: {
+				difficulty: "medium",
+				mood: 0,
+				on_success: [{ type: "open_exit" }],
+				on_failure: [],
+			},
+		});
 
 		test("stops the rest with no roll and no cost, and the world rule still runs", () => {
 			const result = resolve(
 				room,
-				{
-					setup: [
-						{ type: "move_to", entity: "player", target: "i9" },
-						{ type: "move_to", entity: "player", target: "exit" },
-					],
-					check,
-				},
+				openAfter(
+					{ type: "move_to", entity: "player", target: "i9" },
+					{ type: "move_to", entity: "player", target: "exit" },
+				),
 				noRoll,
 			);
 
@@ -207,13 +207,10 @@ describe("ADR 0017 worked examples", () => {
 		test("when the second is rejected, the player stays where the first left them", () => {
 			const result = resolve(
 				room,
-				{
-					setup: [
-						{ type: "move_to", entity: "player", target: "exit" },
-						{ type: "move_to", entity: "player", target: "i9" },
-					],
-					check,
-				},
+				openAfter(
+					{ type: "move_to", entity: "player", target: "exit" },
+					{ type: "move_to", entity: "player", target: "i9" },
+				),
 				noRoll,
 			);
 

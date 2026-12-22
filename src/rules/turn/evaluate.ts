@@ -81,23 +81,18 @@ const evaluate = (
 	}
 };
 
-/** Validates and applies one action in place, recording it; returns whether it was applied. */
-export const attempt = (turn: Turn, entry: Entry, onFailure: boolean) => {
-	if (turn.ended === "lost") {
-		reject(entry, "run_lost");
-		return false;
-	}
-	if (turn.ended) {
-		reject(entry, "turn_ended_at_exit");
-		return false;
-	}
+/** Validates and applies one action in place, recording it; returns why it was rejected, or `null`. */
+export const attempt = (
+	turn: Turn,
+	entry: Entry,
+	onFailure: boolean,
+): ReasonCode | null => {
+	if (turn.ended === "lost") return reject(entry, "run_lost");
+	if (turn.ended) return reject(entry, "turn_ended_at_exit");
 	const result = evaluate(turn, entry.action, onFailure);
 	turn.events.push({ kind: "action", entry });
-	if (typeof result === "string") {
-		reject(entry, result);
-		return false;
-	}
+	if (typeof result === "string") return reject(entry, result);
 	entry.verdict = "applied";
 	result(turn, entry);
-	return true;
+	return null;
 };

@@ -137,7 +137,10 @@ export type Turn = {
 	ended: "exit_opened" | "won" | "lost" | null;
 };
 
-/** What applies an action that passed validation. */
+/**
+ * Applies an action that passed validation. It runs on the turn it was planned against, before
+ * anything else changes it, so it may change the objects the planner found.
+ */
 export type Plan = (turn: Turn, entry: Entry) => void;
 
 export type ActionOf<Type extends Action["type"]> = Extract<

@@ -1,3 +1,5 @@
+import { sortBy } from "es-toolkit";
+
 import { PLAYER_MAX_HP } from "#config";
 import { type ItemEffect, TILE, tileRow } from "#contract/catalogues.ts";
 import type {
@@ -11,7 +13,7 @@ import type {
 /** What the map cannot draw. */
 type Options = {
 	/** Defaults to 1. */
-	depth?: number;
+	depth?: RoomState["depth"];
 	/** Defaults to `guard`. */
 	obstacle?: "guard" | "lock";
 	/** The exit's `ref`; defaults to `c1`. */
@@ -81,31 +83,31 @@ export function roomFromMap(map: string[], options: Options = {}): RoomState {
 	}
 
 	const exit = only(TILE.exit);
-	const reservedTile = (
-		[
-			[exit[0], exit[1] - 1],
-			[exit[0] + 1, exit[1]],
-			[exit[0], exit[1] + 1],
-			[exit[0] - 1, exit[1]],
-		] as Position[]
-	).find(([x, y]) => {
+	const neighbours: Position[] = [
+		[exit[0], exit[1] - 1],
+		[exit[0] + 1, exit[1]],
+		[exit[0], exit[1] + 1],
+		[exit[0] - 1, exit[1]],
+	];
+	const reservedTile = neighbours.find(([x, y]) => {
 		const c = map[y]?.[x];
 		return c !== undefined && c !== TILE.wall && c !== TILE.exit;
 	});
 	if (!reservedTile) throw new Error("exit has no floor neighbour");
 
-	const creatures: Creature[] = Object.entries(options.creatures ?? {})
-		.map(([digit, fields]) => ({
+	const drawn = Object.entries(options.creatures ?? {}).map(
+		([digit, fields]): Creature => ({
 			id: `c${digit}`,
-			disposition: "hostile" as const,
+			disposition: "hostile",
 			health: 4,
 			defeated: false,
 			gold: 0,
 			items: [],
 			...fields,
 			position: only(digit),
-		}))
-		.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+		}),
+	);
+	const creatures = sortBy(drawn, [({ id }) => Number(id.slice(1))]);
 
 	const items: RoomItem[] = (options.items ?? []).map(
 		({ id, effect, at, holder }) => {

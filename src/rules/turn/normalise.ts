@@ -1,4 +1,4 @@
-import { dropWhile, takeWhile } from "es-toolkit";
+import { drop, dropWhile, take, takeWhile } from "es-toolkit";
 
 import type { Action, FlatProposal, Proposal } from "#contract/proposal.ts";
 import type { RoomState } from "#rules/room.ts";
@@ -97,8 +97,8 @@ export const normalise = (
 };
 
 export const cut = (list: Entry[], room: number) => {
-	for (const entry of list.slice(Math.max(0, room))) {
+	for (const entry of drop(list, room)) {
 		reject(entry, "too_many_actions");
 	}
-	return list.slice(0, Math.max(0, room));
+	return take(list, room);
 };
