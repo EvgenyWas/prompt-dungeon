@@ -42,23 +42,39 @@ import {
 	type RoomState,
 } from "#rules/room.ts";
 
+/** The difficulty of a dice check; `TARGET` gives the roll each one needs. */
 export type Difficulty = keyof typeof TARGET;
+/** The list of the received proposal that an action was in. */
 export type Location = "actions" | "setup" | "on_success" | "on_failure";
+/**
+ * How a turn ended. `resolved`: the run goes on in the same room. `exit_opened`: the player leaves
+ * the room. `won` or `lost`: the run is over. `empty`: the proposal held no action, so nothing
+ * happened and the turn is not counted.
+ */
 export type TurnOutcome = "resolved" | "exit_opened" | "won" | "lost" | "empty";
 
+/** The verdict on one action of the received proposal (ADRs 0017, 0023). */
 export type ActionRecord = {
+	/** The order in which things happened, from 0, shared with `EffectRecord.seq`. */
 	seq: number;
 	location: Location;
+	/** Index in the `location` list as received. */
 	index: number;
+	/** Index in setup, success and failure joined after normalisation; `null` if the size cut it. */
 	position: number | null;
+	/** Whether normalisation moved it to another list; a plain action counts as setup. */
 	moved: boolean;
 	action: Action;
 	verdict: "applied" | "rejected";
+	/** `null` for an applied action. */
 	reason: ReasonCode | null;
+	/** The tiles an applied movement entered, without the start tile; otherwise `null`. */
 	path: Position[] | null;
 };
 
+/** Something the server did during the turn, which no action asked for by itself. */
 export type EffectRecord = {
+	/** The order in which things happened, from 0, shared with `ActionRecord.seq`. */
 	seq: number;
 	kind:
 		| "hazard"
@@ -68,24 +84,41 @@ export type EffectRecord = {
 		| "transition"
 		| "won"
 		| "lost";
+	/** Who it happened to; for `transition`, the key that was used up, `null` for a guard. */
 	entity: string | null;
+	/** The attacking creature of an `attack`. */
 	attacker: string | null;
+	/** Health lost, as a positive number, where the effect costs health. */
 	amount: number | null;
+	/** For a `hazard`, the index of its tile in the path of the movement. */
 	pathIndex: number | null;
 };
 
+/** The turn's dice check, recorded whether or not it was rolled. */
 export type CheckRecord = {
+	/** After a gated check is raised to the room's minimum. */
 	difficulty: Difficulty;
+	/** After the clamp to `MOOD_MIN..MOOD_MAX`. */
 	mood: number;
+	/** The model's values before those adjustments; `null` for a server-added check. */
 	proposedDifficulty: Difficulty | null;
 	proposedMood: number | null;
+	/** The proposal had a roll-needing action but no check. */
 	serverAdded: boolean;
+	/** The success branch holds a gated action, so failing costs health. */
 	gated: boolean;
+	/** The d20 value needed; above 20 the check cannot succeed. */
 	target: number;
+	/** `null` when there was no roll. */
 	d20: number | null;
 };
 
+/** What `resolve` returns. */
 export type TurnResolution = {
+	/**
+	 * The room after the turn. On `exit_opened` it is still the room being left, with the key
+	 * removed: the caller swaps in the next room before committing.
+	 */
 	state: RoomState;
 	dice: DiceStream;
 	outcome: TurnOutcome;
@@ -229,6 +262,11 @@ const allowedOnFailure = (state: RoomState, action: Action) => {
 	}
 };
 
+/**
+ * Whether nothing stops the exit from opening: for a lock, the player holds the key; for a guard,
+ * it is gone, defeated, not hostile or more than `GUARD_RADIUS` from the exit tile. The player
+ * being next to the exit is tested separately.
+ */
 export const isObstacleCleared = (state: RoomState) => {
 	if (state.exit.obstacle === "lock") return state.key !== null;
 	const guard = findCreature(state, state.exit.ref);
@@ -710,9 +748,8 @@ const clone = <T>(value: T): T => structuredClone(value);
 
 /**
  * ADR 0017 steps 2 to 14: resolves one shape-valid proposal against the room the player is in.
- * Pure: the inputs are not changed and the result shares no objects with them. The returned
- * dice stream has advanced
- * by the draws the one roll consumed, if there was a roll.
+ * Pure: the inputs are not changed, and the returned state and record share no objects with them.
+ * The returned dice stream has advanced by the draws the one roll consumed, if there was a roll.
  */
 export const resolve = (
 	start: RoomState,

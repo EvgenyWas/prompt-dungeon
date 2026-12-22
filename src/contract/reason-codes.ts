@@ -1,6 +1,9 @@
 import * as v from "valibot";
 
-/** The reason codes of ADR 0017, in its table's order; an applied action has none. */
+/**
+ * The reason codes of ADR 0017, in its table's order; an applied action has none. An action whose
+ * final code is `no_source` counts as a rejected cheat attempt in the run's statistics (PRD 5.4).
+ */
 export const ReasonCode = v.picklist([
 	"too_many_actions",
 	"not_on_failure",
