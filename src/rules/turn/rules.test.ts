@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { Action } from "#contract/proposal.ts";
-import type { RoomState } from "#rules/room.ts";
+import type { HeldItem, RoomState } from "#rules/room.ts";
 import { resolve } from "#rules/turn.ts";
 import { roomFromMap } from "../../../test/room-map.ts";
 import {
@@ -161,7 +161,10 @@ describe("rules applied wherever an action is validated", () => {
 			ref: "i9",
 			creatures: { 1: {}, 2: {}, 3: { disposition: "neutral" } },
 		});
-		const room = { ...stored, creatures: [...stored.creatures].reverse() };
+		const room: RoomState = {
+			...stored,
+			creatures: [...stored.creatures].reverse(),
+		};
 
 		const result = resolve(
 			room,
@@ -346,10 +349,13 @@ describe("rules applied wherever an action is validated", () => {
 		const room = roomFromMap(["#####X##", "#Pak...#", "########"], {
 			obstacle: "lock",
 			ref: "i9",
-			inventory: Array.from({ length: 6 }, (_, i) => ({
-				id: `i${i + 10}`,
-				effect: "trinket" as const,
-			})),
+			inventory: Array.from(
+				{ length: 6 },
+				(_, i): HeldItem => ({
+					id: `i${i + 10}`,
+					effect: "trinket",
+				}),
+			),
 			items: [
 				{ id: "i3", effect: "heal", at: "a" },
 				{ id: "i9", effect: "key", at: "k" },

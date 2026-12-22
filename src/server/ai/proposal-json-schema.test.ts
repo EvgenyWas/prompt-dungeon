@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import {
 	flatProposalJsonSchema,
@@ -76,7 +76,9 @@ describe.each([
 		const branches = actionBranches(schema);
 		expect(branches).toHaveLength(branchCount);
 		for (const branch of branches) {
-			expect(Object.keys(branch.properties as Node)[0]).toBe("type");
+			const { properties } = branch;
+			assert(isNode(properties));
+			expect(Object.keys(properties)[0]).toBe("type");
 		}
 	});
 
