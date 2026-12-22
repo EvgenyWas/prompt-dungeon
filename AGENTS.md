@@ -45,6 +45,8 @@ No change may break these. If a task seems to require it, stop and ask the owner
 
 Default to no comments. A comment earns its place by explaining what the code cannot: a non-obvious why, a hidden constraint, a workaround and its reason, or the contract of an exported symbol. When code needs a comment to say what it does, rename or restructure it instead. A `TODO` names what unblocks its removal.
 
+A property of a `type` or `interface` whose name is not self-contained gets a short JSDoc saying what it means: what it counts or refers to, its unit, or when it is `null` or absent.
+
 ## Testing
 
 - Tests are deterministic and offline: fixed seeds, fake model and transcription clients, no network and no real billing.
